@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { theme } from '../lib/theme';
 
 const STATUS_ORDER = ['applied', 'screening', 'interview', 'offer', 'rejected'];
 const STATUS_LABEL = { applied: 'Applied', screening: 'Screening', interview: 'Interview', offer: 'Offer', rejected: 'Rejected' };
@@ -47,6 +48,50 @@ const WEEKS = [
   ]}
 ];
 
+const PREP_PRIORITIES = [
+  "Rehearse the Value Shipping story until it's fluent — your best 'product sense' evidence (pricing psychology, willingness-to-pay, choice architecture). Default answer for 'tell me about a project you're proud of.'",
+  'Prepare a clean attribution breakdown for every headline number (₹250Cr+ GMV, ₹50Cr unlock, $2M savings) — exactly what you owned vs. what the team/org executed. Highest-risk gap if left unaddressed.',
+  'Practice owning the ~15-month PM tenure directly and unapologetically — state the timeline plainly, then pivot immediately to depth of impact within that window.',
+  'Build STAR-format deep-dives for your top 3-4 CV bullets per target company/role, matched to the CV variant (logistics vs. generic) you\'re using for that application.',
+  'Match prep style to company tier before each loop — Amazon (Leadership Principles + written narratives), Google/Meta (structured product-sense frameworks), Indian unicorns (conversational, ownership-focused).'
+];
+
+const STAR_STORIES = [
+  { title: 'Value Shipping', mechanism: 'A/B test offering a discount for slower, non-air shipping instead of charging a premium for speed — self-funded a +135 basis points D1 speed lift with zero net margin drag.', attribution: 'Your best signature story. Rehearse until it\'s under 90 seconds and fluent.' },
+  { title: 'Demand Shaping / Search Speed', mechanism: 'Built a serviceability-speed engine and demand-shaping logic that surfaced faster-shipping styles higher in search rankings; cut latency ~40ms.', attribution: 'Broadens you beyond "ops PM" — lead with this for non-logistics companies.' },
+  { title: 'Myntra Luxe GMV (₹250Cr+)', mechanism: "Enabling infrastructure behind Myntra's #1 strategic bet since late 2024 — Darveys ₹150Cr, PAN-verified orders ₹60Cr, SJIT MFB ₹40Cr, plus ₹50Cr via Fine-Jewelry returns.", attribution: 'Highest-scrutiny number on the CV. Know the exact breakdown, not just the total — a sharp interviewer will ask for it.' },
+  { title: 'Polygon Serviceability', mechanism: 'Pincode-to-polygon migration of last-mile routing, co-architected with Ekart — ~40% fewer misroutes, ₹5-7Cr saved.', attribution: 'An alternate framing ("misroute 2.5%→1.58%") exists too — pick one number and stay consistent if pressed.' },
+  { title: 'Oracle: RPC methodology + Jira consolidation', mechanism: 'Self-pioneered an RPC methodology that cut migration time 80% (later adopted org-wide); separately consolidated Jira environments to cut $2M+ in license costs.', attribution: 'Your best proof point for "how do you know you can succeed elsewhere" — a real prior ramp into a new domain.' }
+];
+
+const COMPANY_TIERS = [
+  { tier: 'Large Indian unicorns/decacorns', companies: 'Flipkart (corporate), Swiggy, Zomato/Blinkit, PhonePe, CRED, Paytm, Meesho, Delhivery, Porter, Urban Company', odds: '~65-75%', style: 'Conversational, ownership-focused. Weighs IIM-A brand + quantified impact heavily, flexible on strict YOE.' },
+  { tier: 'Global tech, broader PM ladders', companies: 'Amazon, Microsoft, Uber, LinkedIn', odds: '~30-40%', style: 'Amazon = Leadership Principles + written narratives. Constraint is PM-tenure banding, not comp ceiling.' },
+  { tier: 'Google/Meta — normal lateral posting', companies: 'Google, Meta', odds: '~10-15%', style: 'Structured product-sense frameworks. Tenure/domain mismatch is the binding constraint.' },
+  { tier: 'Google APM / Meta RPM programs', companies: 'Google, Meta (associate/rotational tracks)', odds: '~5-10%', style: 'Designed for short PM tenure + strong pedigree + ex-engineer background. Pursue as a targeted bet, not the primary strategy.' }
+];
+
+const PREP_PHASES = [
+  { id: 'p1', title: 'Phase 1 · Story Fluency', tasks: [
+    'Write the exact attribution breakdown for each headline number (what you owned vs. what the team/org executed)',
+    'Rehearse the Value Shipping story out loud 3x until it\'s under 90 seconds and fluent',
+    'Draft STAR-format write-ups for your top 4 CV bullets (logistics variant)',
+    'Draft the "~15-month tenure" answer and say it out loud until it sounds confident, not apologetic'
+  ]},
+  { id: 'p2', title: 'Phase 2 · Mock Rounds', tasks: [
+    'Run 1 product-sense mock interview (Exponent, a peer, or similar)',
+    'Run 1 execution/metrics case (guesstimate or diagnose-a-metric-drop style)',
+    'Run 1 behavioral loop covering "how do you know you can succeed elsewhere" using the Oracle→Myntra transition',
+    'Get feedback specifically on the Myntra Luxe GMV story — it\'s the highest-scrutiny number'
+  ]},
+  { id: 'p3', title: 'Phase 3 · Tailor & Negotiate', tasks: [
+    'Before each interview, re-check the company tier and adjust prep style + CV variant accordingly',
+    'Prep 2-3 thoughtful, company-specific questions per interviewer',
+    'Review comp bands for that company\'s tier before any compensation conversation',
+    'Know your target going in: ~40% hike (~₹36.2L fixed) if the brand is strong — comp maximization matters less than brand for well-known companies'
+  ]}
+];
+
 const RESOURCES = [
   { tag: 'Podcast', name: "Lenny's Podcast", desc: 'Tactical PM interviews -- great for interview prep.', link: 'https://www.lennysnewsletter.com/podcast' },
   { tag: 'Podcast', name: 'Masters of Scale', desc: 'Founder/operator stories for growth framing.', link: 'https://mastersofscale.com/' },
@@ -64,10 +109,18 @@ function currentWeekIndex() {
   return Math.max(0, Math.min(WEEKS.length - 1, Math.floor(diff / 7)));
 }
 
+function tasksForWeek(week, customTasks) {
+  return [...week.tasks, ...((customTasks[week.id]) || [])];
+}
+
 export default function JobsTrack({ data, onSave, editable }) {
   const tasks = data.tasks || {};
   const apps = data.apps || [];
   const resDone = data.resDone || {};
+  const customTasks = data.customTasks || {};
+  const prepDone = data.prepDone || {};
+  const starDone = data.starDone || {};
+  const sprintDone = data.sprintDone || {};
   const [subtab, setSubtab] = useState('today');
   const [expandedWeek, setExpandedWeek] = useState(null);
   const [form, setForm] = useState({ company: '', role: '', date: new Date().toISOString().slice(0, 10), status: 'applied' });
@@ -78,9 +131,8 @@ export default function JobsTrack({ data, onSave, editable }) {
   const toggleTask = (key) => patch({ tasks: { ...tasks, [key]: !tasks[key] } });
   const addCustomTask = (weekId) => {
     if (!customTask.trim()) return;
-    WEEKS.find(w => w.id === weekId).tasks.push(customTask.trim());
+    patch({ customTasks: { ...customTasks, [weekId]: [...(customTasks[weekId] || []), customTask.trim()] } });
     setCustomTask('');
-    setSubtab(subtab);
   };
   const addApp = () => {
     if (!form.company || !form.role) return;
@@ -90,6 +142,9 @@ export default function JobsTrack({ data, onSave, editable }) {
   const updateStatus = (id, status) => patch({ apps: apps.map(a => a.id === id ? { ...a, status } : a) });
   const deleteApp = (id) => patch({ apps: apps.filter(a => a.id !== id) });
   const toggleRes = (i) => patch({ resDone: { ...resDone, [i]: !resDone[i] } });
+  const togglePrep = (i) => patch({ prepDone: { ...prepDone, [i]: !prepDone[i] } });
+  const toggleStar = (i) => patch({ starDone: { ...starDone, [i]: !starDone[i] } });
+  const toggleSprint = (key) => patch({ sprintDone: { ...sprintDone, [key]: !sprintDone[key] } });
 
   const week = WEEKS[currentWeekIndex()];
   const boardApps = apps.filter(a => a.status !== 'rejected').slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
@@ -116,9 +171,9 @@ export default function JobsTrack({ data, onSave, editable }) {
       </div>
 
       <div style={s.tabs}>
-        {['today', 'plan', 'apps', 'resources'].map(t => (
+        {['today', 'plan', 'apps', 'prep', 'resources'].map(t => (
           <button key={t} onClick={() => setSubtab(t)} style={{ ...s.tabBtn, ...(subtab === t ? s.tabBtnActive : {}) }}>
-            {t === 'today' ? 'Today' : t === 'plan' ? '7-Week Plan' : t === 'apps' ? 'Applications' : 'Resources'}
+            {t === 'today' ? 'Today' : t === 'plan' ? '7-Week Plan' : t === 'apps' ? 'Applications' : t === 'prep' ? 'Interview Prep' : 'Resources'}
           </button>
         ))}
       </div>
@@ -127,7 +182,7 @@ export default function JobsTrack({ data, onSave, editable }) {
         <section style={s.section}>
           <div style={s.eyebrow}>{week.dates}</div>
           <h2 style={s.h2}>{week.title}</h2>
-          {week.tasks.map((t, i) => <TaskRow key={i} weekId={week.id} idx={i} text={t} tasks={tasks} onToggle={toggleTask} editable={editable} />)}
+          {tasksForWeek(week, customTasks).map((t, i) => <TaskRow key={i} weekId={week.id} idx={i} text={t} tasks={tasks} onToggle={toggleTask} editable={editable} />)}
           {editable && (
             <div style={s.addrow}>
               <input style={s.input} value={customTask} onChange={e => setCustomTask(e.target.value)} placeholder="Add a custom task for this week…" />
@@ -142,7 +197,7 @@ export default function JobsTrack({ data, onSave, editable }) {
           <div style={s.eyebrow}>Jul 14 - Aug 31</div>
           <h2 style={s.h2}>Full plan</h2>
           {WEEKS.map(w => (
-            <WeekAccordion key={w.id} week={w} tasks={tasks} onToggle={toggleTask} editable={editable}
+            <WeekAccordion key={w.id} week={w} taskList={tasksForWeek(w, customTasks)} tasks={tasks} onToggle={toggleTask} editable={editable}
               expanded={expandedWeek === w.id} onExpand={() => setExpandedWeek(expandedWeek === w.id ? null : w.id)} />
           ))}
         </section>
@@ -187,6 +242,78 @@ export default function JobsTrack({ data, onSave, editable }) {
         </section>
       )}
 
+      {subtab === 'prep' && (
+        <>
+          <section style={s.section}>
+            <div style={s.eyebrow}>Do these first</div>
+            <h2 style={s.h2}>Priority punch list</h2>
+            {PREP_PRIORITIES.map((text, i) => (
+              <div key={i} style={{ ...s.task, ...(prepDone[i] ? { opacity: 0.55 } : {}) }}>
+                <input type="checkbox" checked={!!prepDone[i]} disabled={!editable} onChange={() => togglePrep(i)} />
+                <label style={prepDone[i] ? { textDecoration: 'line-through' } : {}}>{i + 1}. {text}</label>
+              </div>
+            ))}
+          </section>
+
+          <section style={s.section}>
+            <div style={s.eyebrow}>Rehearse these</div>
+            <h2 style={s.h2}>STAR story bank</h2>
+            {STAR_STORIES.map((story, i) => (
+              <div key={i} style={s.storyCard}>
+                <div style={s.storyHead}>
+                  <input type="checkbox" checked={!!starDone[i]} disabled={!editable} onChange={() => toggleStar(i)} />
+                  <span style={{ fontWeight: 700, ...(starDone[i] ? { textDecoration: 'line-through', color: theme.color.textFaint } : {}) }}>{story.title}</span>
+                </div>
+                <div style={s.storyBody}>{story.mechanism}</div>
+                <div style={s.storyNote}>{story.attribution}</div>
+              </div>
+            ))}
+          </section>
+
+          <section style={s.section}>
+            <div style={s.eyebrow}>Interview prep sprint</div>
+            <h2 style={s.h2}>3-phase plan</h2>
+            {PREP_PHASES.map(phase => (
+              <div key={phase.id} style={s.week}>
+                <div style={{ ...s.weekHead, cursor: 'default' }}>
+                  <span style={{ fontWeight: 600 }}>{phase.title}</span>
+                </div>
+                <div style={{ padding: '4px 4px 12px' }}>
+                  {phase.tasks.map((t, i) => {
+                    const key = `${phase.id}:${i}`;
+                    const done = !!sprintDone[key];
+                    return (
+                      <div key={i} style={{ ...s.task, ...(done ? { opacity: 0.55 } : {}) }}>
+                        <input type="checkbox" checked={done} disabled={!editable} onChange={() => toggleSprint(key)} />
+                        <label style={done ? { textDecoration: 'line-through' } : {}}>{t}</label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section style={s.section}>
+            <div style={s.eyebrow}>Reference</div>
+            <h2 style={s.h2}>Company tiers &amp; odds</h2>
+            {COMPANY_TIERS.map((t, i) => (
+              <div key={i} style={s.tierRow}>
+                <div style={s.tierTop}>
+                  <span style={{ fontWeight: 700 }}>{t.tier}</span>
+                  <span style={s.tierOdds}>{t.odds}</span>
+                </div>
+                <div style={s.tierCompanies}>{t.companies}</div>
+                <div style={s.storyNote}>{t.style}</div>
+              </div>
+            ))}
+            <div style={{ ...s.storyNote, marginTop: 12 }}>
+              Current comp ~₹31.85L annualized · Target ~40% hike (~₹36.2L fixed) if the brand is strong · Market bands: PM 3-5yr ₹20-40L, Senior PM 5-8yr ₹35-60L+
+            </div>
+          </section>
+        </>
+      )}
+
       {subtab === 'resources' && (
         <section style={s.section}>
           <div style={s.eyebrow}>Curated</div>
@@ -220,16 +347,16 @@ function TaskRow({ weekId, idx, text, tasks, onToggle, editable }) {
   );
 }
 
-function WeekAccordion({ week, tasks, onToggle, expanded, onExpand, editable }) {
-  const doneCount = week.tasks.filter((_, i) => tasks[`${week.id}:${i}`]).length;
+function WeekAccordion({ week, taskList, tasks, onToggle, expanded, onExpand, editable }) {
+  const doneCount = taskList.filter((_, i) => tasks[`${week.id}:${i}`]).length;
   return (
     <div style={s.week}>
       <div style={s.weekHead} onClick={onExpand}>
         <div><span style={{ fontWeight: 600 }}>{week.title}</span><div style={{ fontSize: 11, color: '#6B7280' }}>{week.dates}</div></div>
-        <span style={{ color: '#3D8361' }}>{doneCount}/{week.tasks.length}</span>
+        <span style={{ color: '#3D8361' }}>{doneCount}/{taskList.length}</span>
       </div>
       {expanded && <div style={{ padding: '4px 4px 12px' }}>
-        {week.tasks.map((t, i) => <TaskRow key={i} weekId={week.id} idx={i} text={t} tasks={tasks} onToggle={onToggle} editable={editable} />)}
+        {taskList.map((t, i) => <TaskRow key={i} weekId={week.id} idx={i} text={t} tasks={tasks} onToggle={onToggle} editable={editable} />)}
       </div>}
     </div>
   );
@@ -247,28 +374,36 @@ function statusColor(status) {
 }
 
 const s = {
-  board: { background: '#161B29', color: '#F4F3EE', borderRadius: 10, padding: '18px 20px', marginBottom: 18 },
-  boardTop: { display: 'flex', justifyContent: 'space-between', fontSize: 11, letterSpacing: '.1em', color: '#9AA0AE', textTransform: 'uppercase', fontFamily: 'monospace', marginBottom: 8 },
-  boardRow: { display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', gap: 10, fontSize: 12.5, padding: '9px 0', borderTop: '1px solid rgba(255,255,255,0.1)', fontFamily: 'monospace', alignItems: 'center' },
+  board: { background: theme.color.dark, color: '#F4F3EE', borderRadius: theme.radius.lg, padding: '18px 20px', marginBottom: 18, boxShadow: theme.shadow.raised },
+  boardTop: { display: 'flex', justifyContent: 'space-between', fontSize: 11, letterSpacing: '.1em', color: '#9AA0AE', textTransform: 'uppercase', fontFamily: theme.font.mono, marginBottom: 8 },
+  boardRow: { display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', gap: 10, fontSize: 12.5, padding: '9px 0', borderTop: '1px solid rgba(255,255,255,0.1)', fontFamily: theme.font.mono, alignItems: 'center' },
   boardRowHead: { color: '#9AA0AE', fontSize: 10.5, textTransform: 'uppercase', borderTop: 'none' },
-  emptyRow: { fontSize: 12, color: '#7A8093', padding: '14px 0', fontFamily: 'monospace' },
+  emptyRow: { fontSize: 12, color: '#7A8093', padding: '14px 0', fontFamily: theme.font.mono },
   pill: { padding: '2px 8px', borderRadius: 3, fontWeight: 600, fontSize: 11 },
   tabs: { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' },
-  tabBtn: { fontWeight: 600, fontSize: 13, padding: '7px 14px', borderRadius: 7, border: '1px solid #E4E2DA', background: '#fff', color: '#6B7280', cursor: 'pointer' },
-  tabBtnActive: { background: '#161B29', color: '#fff', borderColor: '#161B29' },
-  section: { background: '#fff', border: '1px solid #E4E2DA', borderRadius: 10, padding: '20px 22px', marginBottom: 14 },
-  eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#6B7280', marginBottom: 4, fontFamily: 'monospace' },
-  h2: { fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
-  task: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 0', borderBottom: '1px solid #E4E2DA' },
+  tabBtn: { fontWeight: 600, fontSize: 13, padding: '7px 14px', borderRadius: theme.radius.sm, border: `1px solid ${theme.color.border}`, background: '#fff', color: theme.color.textMuted, cursor: 'pointer' },
+  tabBtnActive: { background: theme.color.dark, color: '#fff', borderColor: theme.color.dark },
+  section: { background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, padding: '20px 22px', marginBottom: 14 },
+  eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 4, fontFamily: theme.font.mono },
+  h2: { fontFamily: theme.font.heading, fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
+  task: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 0', borderBottom: `1px solid ${theme.color.border}` },
   addrow: { display: 'flex', gap: 8, marginTop: 12 },
-  input: { flex: 1, padding: '9px 11px', border: '1px solid #E4E2DA', borderRadius: 6, fontSize: 13.5 },
-  btn: { background: '#161B29', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
-  week: { border: '1px solid #E4E2DA', borderRadius: 8, marginBottom: 8 },
-  weekHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', background: '#FCFBF8' },
+  input: { flex: 1, padding: '9px 11px', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.sm, fontSize: 13.5 },
+  btn: { background: theme.color.dark, color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+  week: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, marginBottom: 8, overflow: 'hidden' },
+  weekHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', background: theme.color.bg },
   appForm: { display: 'grid', gridTemplateColumns: '1.3fr 1.3fr 1fr 1fr auto', gap: 8, marginBottom: 16 },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: 13.5 },
-  del: { background: 'none', border: 'none', color: '#D65F5F', cursor: 'pointer', fontSize: 16 },
+  del: { background: 'none', border: 'none', color: theme.color.danger, cursor: 'pointer', fontSize: 16 },
   resGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
-  resCard: { border: '1px solid #E4E2DA', borderRadius: 8, padding: '12px 14px', display: 'flex', gap: 10 },
-  resTag: { fontSize: 9.5, letterSpacing: '.06em', textTransform: 'uppercase', color: '#3B5BA9', background: '#EEF1FA', padding: '1px 6px', borderRadius: 3, display: 'inline-block', marginBottom: 5, fontFamily: 'monospace' }
+  resCard: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, padding: '12px 14px', display: 'flex', gap: 10 },
+  resTag: { fontSize: 9.5, letterSpacing: '.06em', textTransform: 'uppercase', color: '#3B5BA9', background: '#EEF1FA', padding: '1px 6px', borderRadius: 3, display: 'inline-block', marginBottom: 5, fontFamily: theme.font.mono },
+  storyCard: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, padding: '12px 14px', marginBottom: 8 },
+  storyHead: { display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6 },
+  storyBody: { fontSize: 13, color: '#333', lineHeight: 1.5, marginBottom: 4 },
+  storyNote: { fontSize: 11.5, color: theme.color.textMuted, fontStyle: 'italic', lineHeight: 1.5 },
+  tierRow: { borderBottom: `1px solid ${theme.color.border}`, padding: '10px 0' },
+  tierTop: { display: 'flex', justifyContent: 'space-between', marginBottom: 3 },
+  tierOdds: { fontFamily: theme.font.mono, fontSize: 12.5, color: theme.color.success, fontWeight: 700 },
+  tierCompanies: { fontSize: 12, color: theme.color.textMuted, marginBottom: 3 }
 };
