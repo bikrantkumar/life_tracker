@@ -20,24 +20,7 @@ function currentWeek() {
   return WEEKS[idx];
 }
 
-export default async function handler(req, res) {
-  // Protect the endpoint so only Vercel's cron (or you, with the secret) can trigger it.
-  const auth = req.headers.authorization;
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('tracker_data')
-    .select('jobs')
-    .eq('id', 1)
-    .single();
-
-  if (error) return res.status(500).json({ error: error.message });
-
-  const week = currentWeek();
-  const apps = (data.jobs && data.jobs.apps) || [];
+function buildEmailHtml(week, apps) {
   const openApps = apps.filter(a => a.status !== 'rejected' && a.status !== 'offer');
   const needsFollowUp = openApps.filter(a => {
     if (!a.date) return false;
@@ -45,7 +28,7 @@ export default async function handler(req, res) {
     return a.status === 'applied' && daysSince >= 7;
   });
 
-  const html = `
+  return `
     <div style="font-family:sans-serif;max-width:520px;">
       <h2 style="margin-bottom:4px;">Daily check-in — ${week.title}</h2>
       <p style="color:#666;font-size:14px;">Open your tracker and update today's progress.</p>
@@ -60,15 +43,40 @@ export default async function handler(req, res) {
       <p><a href="${process.env.APP_URL}">Open your tracker →</a></p>
     </div>
   `;
+}
 
+export default async function handler(req, res) {
+  // Protect the endpoint so only Vercel's cron (or you, with the secret) can trigger it.
+  const auth = req.headers.authorization;
+  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  const supabase = getSupabase();
+  const { data: jobTracks, error } = await supabase
+    .from('tracks')
+    .select('user_id, data')
+    .eq('entry_type', 'jobs');
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  const week = currentWeek();
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const { error: sendError } = await resend.emails.send({
-    from: process.env.REMINDER_FROM_EMAIL,
-    to: process.env.REMINDER_TO_EMAIL,
-    subject: `Job search check-in — ${week.title}`,
-    html
-  });
+  const results = [];
 
-  if (sendError) return res.status(500).json({ error: sendError.message });
-  return res.status(200).json({ ok: true });
+  for (const track of jobTracks) {
+    const { data: userData, error: userError } = await supabase.auth.admin.getUserById(track.user_id);
+    if (userError || !userData?.user?.email) continue;
+
+    const apps = track.data?.apps || [];
+    const { error: sendError } = await resend.emails.send({
+      from: process.env.REMINDER_FROM_EMAIL,
+      to: userData.user.email,
+      subject: `Job search check-in — ${week.title}`,
+      html: buildEmailHtml(week, apps)
+    });
+    results.push({ email: userData.user.email, sent: !sendError });
+  }
+
+  return res.status(200).json({ ok: true, results });
 }

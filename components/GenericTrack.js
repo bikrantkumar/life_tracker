@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { theme } from '../lib/theme';
 
 export default function GenericTrack({ track, data, onSave, editable }) {
   const goals = data.goals || [];
@@ -63,7 +64,7 @@ export default function GenericTrack({ track, data, onSave, editable }) {
               </button>
             </div>
           </>
-        ) : <div style={s.muted}>View-only link — check-ins are added by Bikrant.</div>}
+        ) : <div style={s.muted}>View-only.</div>}
 
         {checkins.length === 0 && <div style={s.emptyRow}>No check-ins yet.</div>}
         {checkins.slice(0, 10).map(c => (
@@ -124,27 +125,27 @@ function computeStreak(checkins) {
 }
 
 const s = {
-  hero: { borderRadius: 10, padding: '18px 20px', marginBottom: 18, color: '#fff' },
+  hero: { borderRadius: theme.radius.lg, padding: '18px 20px', marginBottom: 18, color: '#fff' },
   heroTop: { display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 16 },
   heroSub: { fontSize: 12.5, opacity: 0.9, marginTop: 4 },
   streak: { fontSize: 12.5, fontWeight: 600 },
-  section: { background: '#fff', border: '1px solid #E4E2DA', borderRadius: 10, padding: '20px 22px', marginBottom: 14 },
-  eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#6B7280', marginBottom: 4, fontFamily: 'monospace' },
-  h2: { fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
+  section: { background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, padding: '20px 22px', marginBottom: 14 },
+  eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 4, fontFamily: theme.font.mono },
+  h2: { fontFamily: theme.font.heading, fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
   addrow: { display: 'flex', gap: 8, marginTop: 4, marginBottom: 14 },
-  input: { flex: 1, padding: '9px 11px', border: '1px solid #E4E2DA', borderRadius: 6, fontSize: 13.5 },
-  btn: { color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
-  emptyRow: { fontSize: 12, color: '#7A8093', padding: '10px 0', fontFamily: 'monospace' },
-  muted: { fontSize: 12.5, color: '#9AA0AE', fontStyle: 'italic', marginBottom: 10 },
+  input: { flex: 1, padding: '9px 11px', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.sm, fontSize: 13.5 },
+  btn: { color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+  emptyRow: { fontSize: 12, color: theme.color.textFaint, padding: '10px 0', fontFamily: theme.font.mono },
+  muted: { fontSize: 12.5, color: theme.color.textFaint, fontStyle: 'italic', marginBottom: 10 },
   ratingRow: { display: 'flex', gap: 6, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' },
-  ratingBtn: { width: 30, height: 30, borderRadius: 6, border: '1px solid #E4E2DA', background: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: 13 },
-  ratingLabel: { fontSize: 11.5, color: '#9AA0AE', marginLeft: 6 },
-  checkinRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #E4E2DA', fontSize: 13 },
-  checkinDate: { fontFamily: 'monospace', fontSize: 11.5, color: '#6B7280', width: 78, flexShrink: 0 },
+  ratingBtn: { width: 30, height: 30, borderRadius: theme.radius.sm, border: `1px solid ${theme.color.border}`, background: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: 13 },
+  ratingLabel: { fontSize: 11.5, color: theme.color.textFaint, marginLeft: 6 },
+  checkinRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${theme.color.border}`, fontSize: 13 },
+  checkinDate: { fontFamily: theme.font.mono, fontSize: 11.5, color: theme.color.textMuted, width: 78, flexShrink: 0 },
   ratingPill: { color: '#fff', fontSize: 11, fontWeight: 600, padding: '2px 7px', borderRadius: 4, flexShrink: 0 },
   checkinNote: { flex: 1, color: '#333' },
   appForm: { display: 'flex', gap: 8, marginBottom: 16 },
-  goalRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #E4E2DA' },
-  goalTarget: { fontFamily: 'monospace', fontSize: 11, color: '#9AA0AE' },
-  del: { background: 'none', border: 'none', color: '#D65F5F', cursor: 'pointer', fontSize: 16 }
+  goalRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${theme.color.border}` },
+  goalTarget: { fontFamily: theme.font.mono, fontSize: 11, color: theme.color.textFaint },
+  del: { background: 'none', border: 'none', color: theme.color.danger, cursor: 'pointer', fontSize: 16 }
 };

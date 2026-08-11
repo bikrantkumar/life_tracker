@@ -1,129 +1,123 @@
 import { useEffect, useState } from 'react';
-import { TRACKS, trackById } from '../lib/tracksConfig';
-import JobsTrack from '../components/JobsTrack';
-import GenericTrack from '../components/GenericTrack';
+import Link from 'next/link';
+import { supabase } from '../lib/supabaseClient';
+import { apiFetch } from '../lib/apiClient';
+import Layout from '../components/Layout';
+import TrackForm from '../components/TrackForm';
+import Heatmap from '../components/Heatmap';
+import { summarizeTrack, activityCounts } from '../lib/stats';
+import { theme } from '../lib/theme';
 
-export default function Home() {
-  const [jobs, setJobs] = useState({});
-  const [tracks, setTracks] = useState({});
+function todayIso() { return new Date().toISOString().slice(0, 10); }
+
+export default function Dashboard() {
+  const [user, setUser] = useState(null);
+  const [tracks, setTracks] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const [activeTrack, setActiveTrack] = useState('jobs');
-  const [editToken, setEditToken] = useState('');
-  const [editable, setEditable] = useState(false);
-  const [showUnlock, setShowUnlock] = useState(false);
-  const [unlockInput, setUnlockInput] = useState('');
-  const [unlockError, setUnlockError] = useState('');
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    fetch('/api/data').then(r => r.json()).then(d => {
-      setJobs(d.jobs || {});
-      setTracks(d.tracks || {});
-      setLoaded(true);
-    });
-    const saved = typeof window !== 'undefined' ? sessionStorage.getItem('editToken') : null;
-    if (saved) { setEditToken(saved); setEditable(true); }
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user || null));
   }, []);
 
-  const saveJobs = (next) => {
-    setJobs(next);
-    fetch('/api/data', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-edit-token': editToken },
-      body: JSON.stringify({ jobs: next })
-    }).then(r => { if (r.status === 401) setEditable(false); });
+  useEffect(() => {
+    apiFetch('/api/tracks').then(d => { setTracks(d.tracks); setLoaded(true); });
+  }, []);
+
+  const createTrack = async (payload) => {
+    const { track } = await apiFetch('/api/tracks', { method: 'POST', body: payload });
+    setTracks(t => [...t, track]);
+    setShowForm(false);
   };
 
-  const saveTrack = (trackId, next) => {
-    const nextTracks = { ...tracks, [trackId]: next };
-    setTracks(nextTracks);
-    fetch('/api/data', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-edit-token': editToken },
-      body: JSON.stringify({ tracks: nextTracks })
-    }).then(r => { if (r.status === 401) setEditable(false); });
+  const toggleChecklistItem = async (track, itemId) => {
+    const today = todayIso();
+    const log = track.data.log || {};
+    const todayLog = { ...(log[today] || {}), [itemId]: !log[today]?.[itemId] };
+    const nextData = { ...track.data, log: { ...log, [today]: todayLog } };
+    const { track: updated } = await apiFetch(`/api/tracks/${track.id}`, { method: 'PATCH', body: { data: nextData } });
+    setTracks(ts => ts.map(t => t.id === track.id ? updated : t));
   };
 
-  const tryUnlock = () => {
-    // Real enforcement happens server-side on every save (401 if wrong) --
-    // this just avoids showing edit controls until we know the token is right.
-    fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-edit-token': unlockInput }, body: JSON.stringify({}) })
-      .then(r => {
-        if (r.status === 401) { setUnlockError('Wrong password'); return; }
-        setEditToken(unlockInput);
-        setEditable(true);
-        sessionStorage.setItem('editToken', unlockInput);
-        setShowUnlock(false);
-        setUnlockInput('');
-        setUnlockError('');
-      });
-  };
+  if (!user || !loaded) return null;
 
-  const lock = () => {
-    setEditable(false);
-    setEditToken('');
-    sessionStorage.removeItem('editToken');
-  };
-
-  if (!loaded) return <div style={s.loading}>Loading Bikrant Life Tracker…</div>;
-
-  const track = trackById(activeTrack);
+  const counts = activityCounts(tracks);
+  const todayChecklistItems = [];
+  tracks.filter(t => t.entry_type === 'checklist').forEach(t => {
+    const today = todayIso();
+    const todayLog = (t.data.log || {})[today] || {};
+    (t.data.items || []).forEach(item => {
+      if (!todayLog[item.id]) todayChecklistItems.push({ track: t, item });
+    });
+  });
 
   return (
-    <div style={s.wrap}>
-      <div style={s.header}>
-        <div>
-          <div style={s.eyebrow}>Bikrant Life Tracker</div>
-          <div style={s.headerSub}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
-        </div>
-        {editable
-          ? <button style={s.lockBtn} onClick={lock}>🔓 Editing — Lock</button>
-          : <button style={s.lockBtn} onClick={() => setShowUnlock(true)}>🔒 View only — Unlock</button>}
+    <Layout user={user} tracks={tracks}>
+      <div style={s.topRow}>
+        <h1 style={s.h1}>Dashboard</h1>
+        <button style={s.addBtn} onClick={() => setShowForm(v => !v)}>{showForm ? 'Cancel' : '+ Add track'}</button>
       </div>
 
-      {showUnlock && (
-        <div style={s.unlockBox}>
-          <input style={s.input} type="password" placeholder="Edit password" value={unlockInput}
-            onChange={e => setUnlockInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && tryUnlock()} />
-          <button style={s.btn} onClick={tryUnlock}>Unlock</button>
-          <button style={s.cancelBtn} onClick={() => { setShowUnlock(false); setUnlockError(''); }}>Cancel</button>
-          {unlockError && <span style={{ color: '#D65F5F', fontSize: 12, marginLeft: 8 }}>{unlockError}</span>}
-        </div>
+      {showForm && <TrackForm onSubmit={createTrack} onCancel={() => setShowForm(false)} />}
+
+      {tracks.length > 0 && (
+        <section style={s.section}>
+          <div style={s.eyebrow}>Last 12 weeks</div>
+          <h2 style={s.h2}>Activity</h2>
+          <Heatmap counts={counts} weeks={12} />
+        </section>
       )}
 
-      <div style={s.nav}>
-        {TRACKS.map(t => (
-          <button key={t.id} onClick={() => setActiveTrack(t.id)}
-            style={{ ...s.navBtn, ...(activeTrack === t.id ? { background: t.color, color: '#fff', borderColor: t.color } : {}) }}>
-            {t.emoji} {t.label}
-          </button>
-        ))}
-      </div>
+      {todayChecklistItems.length > 0 && (
+        <section style={s.section}>
+          <div style={s.eyebrow}>Today</div>
+          <h2 style={s.h2}>Still to do</h2>
+          {todayChecklistItems.map(({ track, item }) => (
+            <div key={track.id + item.id} style={s.todoRow}>
+              <input type="checkbox" onChange={() => toggleChecklistItem(track, item.id)} style={{ accentColor: track.color }} />
+              <span style={s.todoLabel}>{item.label}</span>
+              <span style={{ ...s.todoTag, color: track.color }}>{track.emoji} {track.label}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
-      {track.kind === 'custom'
-        ? <JobsTrack data={jobs} onSave={saveJobs} editable={editable} />
-        : <GenericTrack track={track} data={tracks[track.id] || {}} onSave={(next) => saveTrack(track.id, next)} editable={editable} />}
+      {tracks.length === 0 && !showForm && (
+        <div style={s.empty}>No tracks yet — add your first one above.</div>
+      )}
 
-      <div style={s.footer}>
-        {editable
-          ? 'You are in edit mode. Share this link\'s URL for a view-only version -- others won\'t see the unlock unless you give them the password.'
-          : 'View-only mode. Ask Bikrant for the edit password to log updates.'}
+      <div style={s.grid}>
+        {tracks.map(track => {
+          const summary = summarizeTrack(track);
+          return (
+            <Link key={track.id} href={`/track/${track.id}`} style={s.card}>
+              <div style={{ ...s.cardTop, background: track.color }}>
+                <span>{track.emoji} {track.label}</span>
+                {summary.streak > 0 && <span style={s.streakBadge}>🔥 {summary.streak}</span>}
+              </div>
+              <div style={s.cardBody}>{summary.subline}</div>
+            </Link>
+          );
+        })}
       </div>
-    </div>
+    </Layout>
   );
 }
 
 const s = {
-  wrap: { maxWidth: 920, margin: '0 auto', padding: '28px 20px 60px', fontFamily: 'sans-serif', color: '#161B29' },
-  loading: { textAlign: 'center', padding: 60, color: '#6B7280', fontFamily: 'monospace' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  eyebrow: { fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: '#6B7280', fontFamily: 'monospace' },
-  headerSub: { fontSize: 20, fontWeight: 700, marginTop: 2 },
-  lockBtn: { border: '1px solid #E4E2DA', background: '#fff', borderRadius: 7, padding: '8px 14px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' },
-  unlockBox: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, background: '#FCFBF8', border: '1px solid #E4E2DA', borderRadius: 8, padding: 12 },
-  input: { padding: '9px 11px', border: '1px solid #E4E2DA', borderRadius: 6, fontSize: 13.5 },
-  btn: { background: '#161B29', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
-  cancelBtn: { background: 'none', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: 13 },
-  nav: { display: 'flex', gap: 6, marginBottom: 18, flexWrap: 'wrap' },
-  navBtn: { fontWeight: 600, fontSize: 13, padding: '9px 14px', borderRadius: 8, border: '1px solid #E4E2DA', background: '#fff', color: '#6B7280', cursor: 'pointer' },
-  footer: { textAlign: 'center', fontSize: 11.5, color: '#9AA0AE', marginTop: 20, fontFamily: 'monospace' }
+  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  h1: { fontFamily: theme.font.heading, fontSize: 24, margin: 0 },
+  addBtn: { background: theme.color.dark, color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+  section: { background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, padding: '20px 22px', marginBottom: 18 },
+  eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 4, fontFamily: theme.font.mono },
+  h2: { fontFamily: theme.font.heading, fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
+  todoRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${theme.color.border}` },
+  todoLabel: { flex: 1, fontSize: 13.5 },
+  todoTag: { fontSize: 11.5, fontWeight: 600 },
+  empty: { textAlign: 'center', padding: 40, color: theme.color.textMuted, fontFamily: theme.font.mono },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 },
+  card: { display: 'block', textDecoration: 'none', color: theme.color.text, background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, overflow: 'hidden' },
+  cardTop: { padding: '14px 16px', color: '#fff', fontWeight: 700, fontSize: 14.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  streakBadge: { fontSize: 12, fontWeight: 600 },
+  cardBody: { padding: '12px 16px', fontSize: 12.5, color: theme.color.textMuted }
 };

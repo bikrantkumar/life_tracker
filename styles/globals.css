@@ -1,0 +1,12 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { padding: 0; margin: 0; }
+body {
+  background: #FCFBF8;
+  color: #161B29;
+  font-family: var(--font-body), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { font-family: var(--font-heading), sans-serif; }
+a { color: inherit; }
+input, select, button, textarea { font-family: inherit; }
+button { font-family: inherit; }

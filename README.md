@@ -1,91 +1,86 @@
 # Bikrant Life Tracker
 
-Multi-track life dashboard: Job Search, Home Upgrade, Upskilling, Hobbies,
-Fitness, Personal Projects, Business. Job Search has a custom board + 7-week
-plan + applications view; every other track uses a generic Goals +
-Check-ins view with a streak counter. Add more tracks any time by editing
-`lib/tracksConfig.js` -- no other code changes needed for a standard track.
+Multi-user life dashboard. Each person signs in with their own account and
+builds their own set of tracks (goals & check-ins, checklists/habits,
+counters, or the built-in Job Search board), with a dashboard showing
+streaks, an activity heatmap, and today's outstanding items.
 
 ## What's new in this version
 
-- **Multiple tracks** via a tab-style nav, driven by `lib/tracksConfig.js`
-- **Sharing**: anyone with your site URL can view everything (good for
-  loved ones checking in on you). Only someone with your `EDIT_PASSWORD`
-  can check things off or add entries -- enforced server-side in the API,
-  not just hidden in the UI.
-- **Streaks**: each generic track shows a daily check-in streak.
+- **Real login** via Supabase Auth (email + password) -- no more shared
+  edit password. Everyone sees a login screen before the app.
+- **Invite-only**: there's no public signup. You invite people from
+  `/admin` (only visible to `ADMIN_EMAIL`); they get an emailed temp
+  password and sign in themselves.
+- **Custom tracks per person**: anyone can add their own tracks from the
+  dashboard ("+ Add track"), choosing a name/icon/color and one of three
+  types -- Goals & Check-ins, Checklist/Habit, or Counter. No code changes
+  needed. (The Job Search board stays a special track type, seeded only
+  for the original account during migration.)
+- **Dashboard**: per-track streak/completion cards, a 12-week activity
+  heatmap across all tracks, and a "still to do today" panel for checklist
+  items.
+- Each user's data is isolated (Postgres row-level security + server-side
+  scoping by the authenticated user id) -- nobody can see or edit anyone
+  else's tracks.
 
-Note on the sharing model: this is a shared password, not per-person
-accounts. Good enough for "my partner/parents can see my progress and I
-trust them," not built for anything more sensitive. If you later want
-individual logins, that's a bigger addition (Supabase Auth) -- happy to
-build that when you're ready.
-
-## First-time setup (if you haven't deployed the earlier version yet)
-
-See the full walkthrough below. If you already have the job-tracker
-deployed from before, you only need to do the "Upgrading" section.
+## First-time setup
 
 ### 1. Supabase
-Run `schema.sql` in the SQL Editor (safe to rerun -- it migrates old
-columns into the new `jobs`/`tracks` shape automatically if they exist).
+Run `schema.sql` in the SQL Editor. It's additive/safe to rerun -- it adds
+the new `tracks` table (per-user, RLS-protected) alongside the old
+`tracker_data` table, which stays in place until you migrate off it.
 
-### 2. Environment variables (Vercel -> Settings -> Environment Variables)
-Add `EDIT_PASSWORD` to your existing variables (see `.env.local.example`
-for the full list). Redeploy after adding it.
+### 2. Environment variables
+See `.env.local.example` for the full list. New ones needed:
+- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` -- from
+  Supabase dashboard -> Settings -> API (the "anon public" key, safe to
+  expose to the browser).
+- `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` -- your email, set to the same
+  value in both. This is what grants you access to `/admin` to invite
+  people.
 
-### 3. Push and deploy
-See "Pushing this to your GitHub repo" below.
+Set these locally in `.env.local` and in Vercel -> Settings -> Environment
+Variables for production, then redeploy.
 
-## Pushing this to your GitHub repo (run these on your own machine)
-
-You already have a GitHub account and repo, so:
+### 3. Migrate your existing data
+Once the app is running (locally or deployed) with the env vars above set,
+call the one-time migration endpoint to create your account and move your
+old single-row data into the new per-user `tracks` table:
 
 ```bash
-# 1. Unzip the project I gave you, then cd into it
-cd job-tracker
-
-# 2. If this folder isn't a git repo yet:
-git init
-git branch -M main
-
-# 3. Point it at your existing GitHub repo (replace with your actual repo URL)
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-
-# If you're updating a repo that already has commits/history, instead do:
-#   git remote add origin https://github.com/<your-username>/<your-repo>.git
-#   git pull origin main --allow-unrelated-histories
-#   (resolve any conflicts, then continue below)
-
-# 4. Copy your real secrets into .env.local (do NOT commit this file --
-#    it's already in .gitignore)
-cp .env.local.example .env.local
-# edit .env.local with your real Supabase/Resend/password values
-
-# 5. Commit and push
-git add .
-git commit -m "Bikrant Life Tracker: multi-track dashboard"
-git push -u origin main
+curl -X POST http://localhost:3000/api/admin/migrate \
+  -H "x-edit-token: <your EDIT_PASSWORD value>"
 ```
 
-If your GitHub repo is already connected to a Vercel project, pushing to
-`main` will trigger an automatic redeploy -- nothing else to do. If it
-isn't connected yet, go to vercel.com -> New Project -> import that repo,
-add the environment variables, and deploy once.
+This creates a Supabase auth user for `ADMIN_EMAIL` (if one doesn't exist
+yet) and copies your old `jobs` data + the 6 generic tracks into it. It's
+safe to call again -- it skips if tracks already exist for that user. You
+may need to set that account's password via Supabase dashboard ->
+Authentication -> Users (or trigger a password-reset email) the first time
+you log in.
 
-**Authentication note**: if `git push` asks for a password and rejects your
-GitHub password, GitHub now requires a Personal Access Token instead --
-generate one at github.com -> Settings -> Developer settings -> Personal
-access tokens, and use that as the password when prompted. Alternatively,
-set up SSH keys (`gh auth login` if you have the GitHub CLI) so you're not
-prompted each time.
+### 4. Push and deploy
+```bash
+git add .
+git commit -m "Add multi-user login, custom tracks, dashboard"
+git push
+```
+Pushing to `main` triggers an automatic Vercel redeploy if your repo is
+already connected.
 
-## Adding features going forward
+## Inviting people
 
-- **New standard track** (goals + check-ins): add one line to
-  `lib/tracksConfig.js`. Nothing else needed.
-- **Custom track UI** (like Jobs has its own board): create a new component
-  in `components/`, add `kind: 'custom'` in `tracksConfig.js`, wire it into
-  `pages/index.js` the same way `JobsTrack` is wired in.
-- Paste updated files back into a chat with me any time, or use Claude Code
-  to work in the repo directly and push commits for you.
+Sign in as `ADMIN_EMAIL`, go to `/admin`, enter their email (and optional
+display name), and send the invite. They'll get an email with a temporary
+password and a link to `/login`. They start with zero tracks and build
+their own from the dashboard.
+
+## Adding a new entry type (for developers)
+
+The three selectable types live in `lib/entryTypes.js`, each mapped to a
+component: `checkins` -> `components/GenericTrack.js`, `checklist` ->
+`components/ChecklistTrack.js`, `counter` -> `components/CounterTrack.js`.
+To add a new type: add an entry to `ENTRY_TYPES` with its empty data shape,
+build a component following the existing `{ track, data, onSave, editable }`
+prop pattern, and wire it into the dispatch in `pages/track/[id].js`.
