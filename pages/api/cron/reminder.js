@@ -20,7 +20,10 @@ function currentWeek() {
   return WEEKS[idx];
 }
 
-function buildEmailHtml(week, apps) {
+// Same "In flight" / "Follow up" content as before, just extracted into a
+// fragment instead of a full standalone email so it can sit alongside other
+// sections.
+function buildJobsSectionHtml(apps) {
   const openApps = apps.filter(a => a.status !== 'rejected' && a.status !== 'offer');
   const needsFollowUp = openApps.filter(a => {
     if (!a.date) return false;
@@ -29,17 +32,46 @@ function buildEmailHtml(week, apps) {
   });
 
   return `
+    <h3>In flight (${openApps.length})</h3>
+    <ul>
+      ${openApps.slice(0, 8).map(a => `<li>${a.company} — ${a.role} <em>(${a.status})</em></li>`).join('') || '<li>No active applications logged.</li>'}
+    </ul>
+    ${needsFollowUp.length ? `
+      <h3>Follow up (applied 7+ days ago, no update)</h3>
+      <ul>${needsFollowUp.map(a => `<li>${a.company} — ${a.role}</li>`).join('')}</ul>
+    ` : ''}
+  `;
+}
+
+// One entry per checklist track that still has open items today (capped at
+// 3, since the point is a nudge, not a wall of text). Tracks that are fully
+// complete today are left out entirely; returns null if nothing to show.
+function buildChecklistSectionHtml(checklistTracks, todayIso) {
+  const parts = [];
+
+  for (const track of checklistTracks) {
+    const items = track.data?.items || [];
+    const todayLog = (track.data?.log || {})[todayIso] || {};
+    const incomplete = items.filter(i => !todayLog[i.id]).slice(0, 3);
+    if (incomplete.length === 0) continue;
+
+    parts.push(`
+      <p style="margin:14px 0 4px;"><strong>${track.label}</strong></p>
+      <ul>${incomplete.map(i => `<li>${i.label}</li>`).join('')}</ul>
+    `);
+  }
+
+  if (parts.length === 0) return null;
+  return `<h3>Checklist</h3>${parts.join('')}`;
+}
+
+function buildEmailHtml(week, jobsHtml, checklistHtml) {
+  return `
     <div style="font-family:sans-serif;max-width:520px;">
       <h2 style="margin-bottom:4px;">Daily check-in — ${week.title}</h2>
       <p style="color:#666;font-size:14px;">Open your tracker and update today's progress.</p>
-      <h3>In flight (${openApps.length})</h3>
-      <ul>
-        ${openApps.slice(0, 8).map(a => `<li>${a.company} — ${a.role} <em>(${a.status})</em></li>`).join('') || '<li>No active applications logged.</li>'}
-      </ul>
-      ${needsFollowUp.length ? `
-        <h3>Follow up (applied 7+ days ago, no update)</h3>
-        <ul>${needsFollowUp.map(a => `<li>${a.company} — ${a.role}</li>`).join('')}</ul>
-      ` : ''}
+      ${jobsHtml || ''}
+      ${checklistHtml || ''}
       <p><a href="${process.env.APP_URL}">Open your tracker →</a></p>
     </div>
   `;
@@ -53,27 +85,41 @@ export default async function handler(req, res) {
   }
 
   const supabase = getSupabase();
-  const { data: jobTracks, error } = await supabase
+  const { data: relevantTracks, error } = await supabase
     .from('tracks')
-    .select('user_id, data')
-    .eq('entry_type', 'jobs');
+    .select('user_id, entry_type, label, data')
+    .in('entry_type', ['jobs', 'checklist']);
 
   if (error) return res.status(500).json({ error: error.message });
 
+  const byUser = new Map();
+  for (const track of relevantTracks) {
+    if (!byUser.has(track.user_id)) byUser.set(track.user_id, { jobs: null, checklists: [] });
+    const entry = byUser.get(track.user_id);
+    if (track.entry_type === 'jobs') entry.jobs = track;
+    else entry.checklists.push(track);
+  }
+
   const week = currentWeek();
+  const todayIso = new Date().toISOString().slice(0, 10);
   const resend = new Resend(process.env.RESEND_API_KEY);
   const results = [];
 
-  for (const track of jobTracks) {
-    const { data: userData, error: userError } = await supabase.auth.admin.getUserById(track.user_id);
+  for (const [userId, { jobs, checklists }] of byUser) {
+    const jobsHtml = jobs ? buildJobsSectionHtml(jobs.data?.apps || []) : null;
+    const checklistHtml = buildChecklistSectionHtml(checklists, todayIso);
+
+    // Nothing worth emailing about for this user today.
+    if (!jobsHtml && !checklistHtml) continue;
+
+    const { data: userData, error: userError } = await supabase.auth.admin.getUserById(userId);
     if (userError || !userData?.user?.email) continue;
 
-    const apps = track.data?.apps || [];
     const { error: sendError } = await resend.emails.send({
       from: process.env.REMINDER_FROM_EMAIL,
       to: userData.user.email,
       subject: `Job search check-in — ${week.title}`,
-      html: buildEmailHtml(week, apps)
+      html: buildEmailHtml(week, jobsHtml, checklistHtml)
     });
     results.push({ email: userData.user.email, sent: !sendError });
   }
