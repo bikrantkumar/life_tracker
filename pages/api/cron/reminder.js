@@ -4,19 +4,19 @@ import { Resend } from 'resend';
 
 // Same week plan as the frontend — keep in sync if you edit one, edit both.
 const WEEKS = [
-  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', start: '2026-07-14' },
-  { id: 'w2', title: 'Week 2 · First Applications Out', start: '2026-07-21' },
-  { id: 'w3', title: 'Week 3 · Hold the Cadence', start: '2026-07-28' },
-  { id: 'w4', title: 'Week 4 · First Recruiter Screens', start: '2026-08-04' },
-  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', start: '2026-08-11' },
-  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', start: '2026-08-18' },
-  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', start: '2026-08-25' },
-  { id: 'w8', title: 'Week 8 · Toward the First Offer', start: '2026-09-01' },
-  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', start: '2026-09-08' }
+  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', start: '2026-08-23' },
+  { id: 'w2', title: 'Week 2 · First Applications Out', start: '2026-08-30' },
+  { id: 'w3', title: 'Week 3 · Hold the Cadence', start: '2026-09-06' },
+  { id: 'w4', title: 'Week 4 · First Recruiter Screens', start: '2026-09-13' },
+  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', start: '2026-09-20' },
+  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', start: '2026-09-27' },
+  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', start: '2026-10-04' },
+  { id: 'w8', title: 'Week 8 · Toward the First Offer', start: '2026-10-11' },
+  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', start: '2026-10-18' }
 ];
 
 function currentWeek() {
-  const start = new Date('2026-07-14');
+  const start = new Date('2026-08-23');
   const now = new Date();
   const diffDays = Math.floor((now - start) / 86400000);
   const idx = Math.max(0, Math.min(WEEKS.length - 1, Math.floor(diffDays / 7)));

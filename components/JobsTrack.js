@@ -25,58 +25,58 @@ const TIER_OPTIONS = [
 // Tier 3 (Google/Meta APM/RPM) is a targeted bet. No fixed end date -- the
 // last phase is open-ended on purpose (multi-cycle search, not a countdown).
 const WEEKS = [
-  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', dates: 'Jul 14-20', tasks: [
+  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', dates: 'Aug 23-29', tasks: [
     'Turn on LinkedIn "Open to Work" (recruiter-only visibility, not the public banner)',
     'Set up job alerts for target titles -- Bengaluru + Remote India, past 24 hours',
     'Map 15 referral contacts via the LinkedIn Alumni tool (IIM Ahmedabad + Thapar University, filtered by target company)',
     'Draft the InMail template for messaging hiring managers directly'
   ]},
-  { id: 'w2', title: 'Week 2 · First Applications Out', dates: 'Jul 21-27', tasks: [
+  { id: 'w2', title: 'Week 2 · First Applications Out', dates: 'Aug 30 - Sep 5', tasks: [
     'Milestone: LinkedIn optimized, ~15 referral contacts mapped, first 10 applications in',
     'Send first 10 applications -- mix of Tier 1 + Tier 2, right CV variant per role',
     'Send 5 referral outreaches via the alumni tool',
     'Send 2 InMails to hiring managers (not recruiters)',
     'Log every application and contact in the tracker'
   ]},
-  { id: 'w3', title: 'Week 3 · Hold the Cadence', dates: 'Jul 28 - Aug 3', tasks: [
+  { id: 'w3', title: 'Week 3 · Hold the Cadence', dates: 'Sep 6-12', tasks: [
     'Keep the weekly rhythm: 3-5 Tier 1 applications + 2-3 Tier 2 applications',
     '5 more referral outreaches, 2 more InMails',
     'Use Applicant Insights to triage -- top-tier ranking gets a tailored app, otherwise skip it',
     'Apply to PM2 / lateral-band reqs too, not just Senior PM -- widens the eligible pool'
   ]},
-  { id: 'w4', title: 'Week 4 · First Recruiter Screens', dates: 'Aug 4-10', tasks: [
+  { id: 'w4', title: 'Week 4 · First Recruiter Screens', dates: 'Sep 13-19', tasks: [
     'Milestone: first recruiter screens landing',
     'Prep company-specific notes for any screens booked',
     'Audit response rate -- if low, revisit CV targeting/level',
     "Keep applying at the same pace, don't slow down for early interviews",
     'Refresh LinkedIn headline + About section'
   ]},
-  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', dates: 'Aug 11-17', tasks: [
+  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', dates: 'Sep 20-26', tasks: [
     "Rehearse the Value Shipping story out loud until it's under 3 minutes",
     'Write the attribution one-liner for every headline number (₹250Cr GMV, ₹50Cr, $2M, ₹4Cr, ₹3Cr, 30bps RTO)',
     'Draft the "~15-month tenure" answer, say it out loud until matter-of-fact',
     'Prepare thoughtful, company-specific questions for each interviewer'
   ]},
-  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', dates: 'Aug 18-24', tasks: [
+  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', dates: 'Sep 27 - Oct 3', tasks: [
     'Milestone: first full Tier 1 loops -- your first real reps',
     'Run 1-2 mock product-sense interviews before your first real loop',
     'Fill in the STAR "Action" sections for Value Shipping and Demand Shaping',
     'Track feedback themes across loops, revise weak spots immediately',
     'Line up 2-3 references'
   ]},
-  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', dates: 'Aug 25-31', tasks: [
+  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', dates: 'Oct 4-10', tasks: [
     'Push for 6-8 processes running in parallel, not sequential -- that creates offer-timing overlap',
     'Fill in STAR Actions for Myntra Luxe (highest-scrutiny number) and Polygon Serviceability',
     'Keep 1-2 backup applications warm in case timelines slip',
     'Continue Tier 1 loops, keep tracking feedback themes'
   ]},
-  { id: 'w8', title: 'Week 8 · Toward the First Offer', dates: 'Sep 1-7', tasks: [
+  { id: 'w8', title: 'Week 8 · Toward the First Offer', dates: 'Oct 11-17', tasks: [
     'Review comp bands for your target tier before any comp conversation',
     'Prep your negotiation range using market data',
     'Fill in remaining STAR Actions (Fraud/RTO, Oracle)',
     'Keep the application/referral cadence going in the background'
   ]},
-  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Sep 8 onward', tasks: [
+  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Oct 18 onward', tasks: [
     'Milestone: Week 10-12 first Tier 1 offer realistic · Month 4+ go hard at Tier 2 with offers in hand',
     'When a Tier 1 offer lands, compare it on comp, scope, team, and growth',
     "Use a live offer as leverage to accelerate a stalled Tier 2 loop -- recruiters move when there's a deadline",
@@ -89,43 +89,43 @@ const WEEKS = [
 // above. Tasks are objects ({text, link?}) instead of plain strings so a
 // task can carry a real reference link -- rendered by PrepWeekAccordion.
 const PREP_WEEKS = [
-  { id: 'pw1', title: 'Week 1 · Story Foundations', dates: 'Jul 14-20', tasks: [
+  { id: 'pw1', title: 'Week 1 · Story Foundations', dates: 'Aug 23-29', tasks: [
     { text: "Rehearse the Value Shipping story out loud until it's under 3 minutes" },
     { text: 'Write the attribution one-liner for every headline number (₹250Cr GMV, ₹50Cr, $2M, ₹4Cr, ₹3Cr, 30bps RTO)' },
     { text: 'Draft the "~15-month tenure" answer, say it out loud until matter-of-fact' },
     { text: 'Reconcile the Polygon Serviceability numbers (40% fewer misroutes + ₹5-7Cr, vs. misroute 2.5%→1.58%) — pick which one you can defend' }
   ]},
-  { id: 'pw2', title: 'Week 2 · Fill In the Story Bank', dates: 'Jul 21-27', tasks: [
+  { id: 'pw2', title: 'Week 2 · Fill In the Story Bank', dates: 'Aug 30 - Sep 5', tasks: [
     { text: 'Fill in the Action for Value Shipping — how the idea came about, who you had to convince, the experiment design' },
     { text: 'Fill in the Action for Demand Shaping & Search Speed — ranking logic, the latency tradeoffs engineering raised' },
     { text: 'Read the Amazon Leadership Principles and map 2 stories to each relevant one', link: 'https://www.amazon.jobs/en/principles' }
   ]},
-  { id: 'pw3', title: 'Week 3 · Company-Specific Layer', dates: 'Jul 28 - Aug 3', tasks: [
+  { id: 'pw3', title: 'Week 3 · Company-Specific Layer', dates: 'Sep 6-12', tasks: [
     { text: 'Fill in the Action for Myntra Luxe — the highest-scrutiny number; be ready to draw the line between what you owned vs. inherited' },
     { text: 'Fill in the Action for Polygon Serviceability — how you drove alignment across Myntra/Ekart/Flipkart' },
     { text: 'Practice the Google/Meta structured product-sense framework (segmentation → pain points → solutions → prioritization → metrics)', link: 'https://www.tryexponent.com/courses/pm-interview' }
   ]},
-  { id: 'pw4', title: 'Week 4 · Remaining Stories + First Mock', dates: 'Aug 4-10', tasks: [
+  { id: 'pw4', title: 'Week 4 · Remaining Stories + First Mock', dates: 'Sep 13-19', tasks: [
     { text: 'Fill in the Action for Fraud/RTO — threshold tradeoffs, how you tuned for false positives' },
     { text: 'Fill in the Action for Oracle — your proof point for ramping into a new org' },
     { text: 'Run 1 mock interview end to end', link: 'https://www.tryexponent.com/' }
   ]},
-  { id: 'pw5', title: 'Week 5 · First Loop Readiness', dates: 'Aug 11-17', tasks: [
+  { id: 'pw5', title: 'Week 5 · First Loop Readiness', dates: 'Sep 20-26', tasks: [
     { text: 'Prep 2 STAR stories per relevant Amazon LP if one is on your calendar (Ownership, Customer Obsession, Dive Deep, Bias for Action, Deliver Results)' },
     { text: 'Prepare 2-3 thoughtful, company-specific questions per interviewer' },
     { text: 'Line up 2-3 references' }
   ]},
-  { id: 'pw6', title: 'Week 6 · First Tier 1 Loops', dates: 'Aug 18-24', tasks: [
+  { id: 'pw6', title: 'Week 6 · First Tier 1 Loops', dates: 'Sep 27 - Oct 3', tasks: [
     { text: "Run the loop — track feedback themes immediately after each round, don't let them go cold" },
     { text: 'Get feedback specifically on the Myntra Luxe story — the one most likely to draw pushback' },
     { text: 'Revise any story that landed flat before your next loop' }
   ]},
-  { id: 'pw7', title: 'Week 7-8 · Parallel Loops & Negotiation Prep', dates: 'Aug 25 - Sep 7', tasks: [
+  { id: 'pw7', title: 'Week 7-8 · Parallel Loops & Negotiation Prep', dates: 'Oct 4-17', tasks: [
     { text: 'Keep 6-8 processes moving in parallel — that overlap is what creates real negotiation leverage' },
     { text: 'Review comp bands for your target tier before any comp conversation', link: 'https://www.levels.fyi/' },
     { text: 'Prep your negotiation range using market data', link: 'https://www.lennysnewsletter.com/' }
   ]},
-  { id: 'pw8', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Sep 8 onward', tasks: [
+  { id: 'pw8', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Oct 18 onward', tasks: [
     { text: 'Use a live Tier 1 offer as leverage to accelerate a stalled Tier 2 loop' },
     { text: 'For Google APM / Meta RPM, lead with the engineer→PM transition and learning velocity in every answer' },
     { text: 'Re-check company tier before each new loop: Amazon = LPs + written narratives · Microsoft/Uber/LinkedIn = conversational + structured, emphasize scope not tenure · Google/Meta = structured frameworks · Tier 1 unicorns = conversational, ownership-focused' }
@@ -163,7 +163,7 @@ const RESOURCES = [
 ];
 
 function currentWeekIndex() {
-  const start = new Date('2026-07-14');
+  const start = new Date('2026-08-23');
   const diff = Math.floor((new Date() - start) / 86400000);
   return Math.max(0, Math.min(WEEKS.length - 1, Math.floor(diff / 7)));
 }
@@ -271,7 +271,7 @@ export default function JobsTrack({ data, onSave, editable }) {
 
       {subtab === 'plan' && (
         <section style={s.section}>
-          <div style={s.eyebrow}>Jul 14 - Aug 31</div>
+          <div style={s.eyebrow}>Aug 23 onward</div>
           <h2 style={s.h2}>Full plan</h2>
           {WEEKS.map(w => (
             <WeekAccordion key={w.id} week={w} taskList={tasksForWeek(w, customTasks)} tasks={tasks} onToggle={toggleTask} editable={editable}
