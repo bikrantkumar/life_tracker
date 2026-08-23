@@ -1,8 +1,23 @@
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import { theme } from '../lib/theme';
+import { getFollowups } from '../lib/followups';
 
-const STATUS_ORDER = ['applied', 'screening', 'interview', 'offer', 'rejected'];
-const STATUS_LABEL = { applied: 'Applied', screening: 'Screening', interview: 'Interview', offer: 'Offer', rejected: 'Rejected' };
+// Canonical status enum for new/edited entries. Old blobs may still carry
+// 'screening'/'interview' from before this enum existed -- STATUS_LABEL and
+// statusColor() keep rendering those correctly, they're just not offered as
+// choices going forward.
+const STATUS_ORDER = ['applied', 'screen', 'loop', 'offer', 'rejected', 'cold'];
+const STATUS_LABEL = {
+  applied: 'Applied', screen: 'Screen', loop: 'Loop', offer: 'Offer', rejected: 'Rejected', cold: 'Cold',
+  screening: 'Screening', interview: 'Interview' // legacy values, display-only
+};
+const TIER_OPTIONS = [
+  { value: '', label: 'Tier —' },
+  { value: 'unicorn', label: 'Unicorn/decacorn' },
+  { value: 'global-tech', label: 'Global tech' },
+  { value: 'google-meta', label: 'Google/Meta' },
+  { value: 'other', label: 'Other' }
+];
 
 const WEEKS = [
   { id: 'w1', title: 'Week 1 · Foundation', dates: 'Jul 14-20', tasks: [
@@ -113,9 +128,14 @@ function tasksForWeek(week, customTasks) {
   return [...week.tasks, ...((customTasks[week.id]) || [])];
 }
 
+// appliedAt is the new field name; `date` is what old entries used before
+// this task widened the shape -- keep reading it as a fallback everywhere.
+function appliedDate(a) { return a.appliedAt || a.date || ''; }
+
 export default function JobsTrack({ data, onSave, editable }) {
   const tasks = data.tasks || {};
   const apps = data.apps || [];
+  const contacts = data.contacts || [];
   const resDone = data.resDone || {};
   const customTasks = data.customTasks || {};
   const prepDone = data.prepDone || {};
@@ -123,7 +143,9 @@ export default function JobsTrack({ data, onSave, editable }) {
   const sprintDone = data.sprintDone || {};
   const [subtab, setSubtab] = useState('today');
   const [expandedWeek, setExpandedWeek] = useState(null);
-  const [form, setForm] = useState({ company: '', role: '', date: new Date().toISOString().slice(0, 10), status: 'applied' });
+  const [expandedApp, setExpandedApp] = useState(null);
+  const [form, setForm] = useState({ company: '', role: '', appliedAt: new Date().toISOString().slice(0, 10), status: 'applied', tier: '', source: '' });
+  const [contactForm, setContactForm] = useState({ name: '', company: '', role: '', alumniSource: '', channel: '', contactedAt: new Date().toISOString().slice(0, 10) });
   const [customTask, setCustomTask] = useState('');
 
   const patch = (next) => onSave({ ...data, ...next });
@@ -136,18 +158,28 @@ export default function JobsTrack({ data, onSave, editable }) {
   };
   const addApp = () => {
     if (!form.company || !form.role) return;
-    patch({ apps: [...apps, { id: 'app_' + Date.now(), ...form, notes: '' }] });
+    patch({ apps: [...apps, { id: 'app_' + Date.now(), ...form, req: '', url: '', cvVariant: '', lastTouchAt: '', nextTouchAt: '', notes: '' }] });
     setForm({ ...form, company: '', role: '' });
   };
-  const updateStatus = (id, status) => patch({ apps: apps.map(a => a.id === id ? { ...a, status } : a) });
+  const updateApp = (id, patchFields) => patch({ apps: apps.map(a => a.id === id ? { ...a, ...patchFields } : a) });
+  const updateStatus = (id, status) => updateApp(id, { status });
   const deleteApp = (id) => patch({ apps: apps.filter(a => a.id !== id) });
   const toggleRes = (i) => patch({ resDone: { ...resDone, [i]: !resDone[i] } });
   const togglePrep = (i) => patch({ prepDone: { ...prepDone, [i]: !prepDone[i] } });
   const toggleStar = (i) => patch({ starDone: { ...starDone, [i]: !starDone[i] } });
   const toggleSprint = (key) => patch({ sprintDone: { ...sprintDone, [key]: !sprintDone[key] } });
 
+  const addContact = () => {
+    if (!contactForm.name) return;
+    patch({ contacts: [...contacts, { id: 'c_' + Date.now(), ...contactForm, replied: false, nextTouchAt: '', notes: '' }] });
+    setContactForm({ ...contactForm, name: '', company: '', role: '' });
+  };
+  const updateContact = (id, patchFields) => patch({ contacts: contacts.map(c => c.id === id ? { ...c, ...patchFields } : c) });
+  const deleteContact = (id) => patch({ contacts: contacts.filter(c => c.id !== id) });
+
   const week = WEEKS[currentWeekIndex()];
-  const boardApps = apps.filter(a => a.status !== 'rejected').slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
+  const boardApps = apps.filter(a => a.status !== 'rejected').slice().sort((a, b) => new Date(appliedDate(b)) - new Date(appliedDate(a))).slice(0, 6);
+  const followups = getFollowups(data);
 
   return (
     <div>
@@ -163,17 +195,19 @@ export default function JobsTrack({ data, onSave, editable }) {
         {boardApps.map(a => (
           <div style={s.boardRow} key={a.id}>
             <span>{a.company} — {a.role}</span>
-            <span><span style={{ ...s.pill, ...statusColor(a.status) }}>{STATUS_LABEL[a.status]}</span></span>
-            <span>{a.date}</span>
+            <span><span style={{ ...s.pill, ...statusColor(a.status) }}>{STATUS_LABEL[a.status] || a.status}</span></span>
+            <span>{appliedDate(a)}</span>
             <span style={{ color: '#8890A0' }}>{a.notes || '—'}</span>
           </div>
         ))}
       </div>
 
       <div style={s.tabs}>
-        {['today', 'plan', 'apps', 'prep', 'resources'].map(t => (
+        {['today', 'plan', 'apps', 'contacts', 'followups', 'prep', 'resources'].map(t => (
           <button key={t} onClick={() => setSubtab(t)} style={{ ...s.tabBtn, ...(subtab === t ? s.tabBtnActive : {}) }}>
-            {t === 'today' ? 'Today' : t === 'plan' ? '7-Week Plan' : t === 'apps' ? 'Applications' : t === 'prep' ? 'Interview Prep' : 'Resources'}
+            {t === 'today' ? 'Today' : t === 'plan' ? '7-Week Plan' : t === 'apps' ? 'Applications'
+              : t === 'contacts' ? 'Contacts' : t === 'followups' ? `Follow-ups${followups.length ? ` (${followups.length})` : ''}`
+              : t === 'prep' ? 'Interview Prep' : 'Resources'}
           </button>
         ))}
       </div>
@@ -208,37 +242,120 @@ export default function JobsTrack({ data, onSave, editable }) {
           <div style={s.eyebrow}>Tracker</div>
           <h2 style={s.h2}>Applications</h2>
           {editable && (
-            <div style={s.appForm}>
-              <input style={s.input} placeholder="Company" value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} />
-              <input style={s.input} placeholder="Role" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} />
-              <input style={s.input} type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
-              <select style={s.input} value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
-                {STATUS_ORDER.map(st => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
-              </select>
-              <button style={s.btn} onClick={addApp}>Add</button>
-            </div>
+            <>
+              <div style={s.appForm}>
+                <input style={s.input} placeholder="Company" value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} />
+                <input style={s.input} placeholder="Role" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} />
+                <input style={s.input} type="date" value={form.appliedAt} onChange={e => setForm({ ...form, appliedAt: e.target.value })} />
+                <select style={s.input} value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
+                  {STATUS_ORDER.map(st => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
+                </select>
+              </div>
+              <div style={{ ...s.appForm, gridTemplateColumns: '1fr 1.6fr auto', marginTop: -8 }}>
+                <select style={s.input} value={form.tier} onChange={e => setForm({ ...form, tier: e.target.value })}>
+                  {TIER_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+                <input style={s.input} placeholder="Source (referral, cold, LinkedIn…)" value={form.source} onChange={e => setForm({ ...form, source: e.target.value })} />
+                <button style={s.btn} onClick={addApp}>Add</button>
+              </div>
+            </>
           )}
           {apps.length === 0 && <div style={s.emptyRow}>No applications logged yet.</div>}
           {apps.length > 0 && (
             <table style={s.table}>
-              <thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th>Tier</th><th></th><th></th></tr></thead>
               <tbody>
-                {apps.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).map(a => (
-                  <tr key={a.id}>
-                    <td>{a.company}</td><td>{a.role}</td><td>{a.date}</td>
-                    <td>
-                      {editable ? (
-                        <select value={a.status} onChange={e => updateStatus(a.id, e.target.value)}>
-                          {STATUS_ORDER.map(st => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
-                        </select>
-                      ) : <span style={{ ...s.pill, ...statusColor(a.status) }}>{STATUS_LABEL[a.status]}</span>}
-                    </td>
-                    <td>{editable && <button style={s.del} onClick={() => deleteApp(a.id)}>×</button>}</td>
+                {apps.slice().sort((a, b) => new Date(appliedDate(b)) - new Date(appliedDate(a))).map(a => (
+                  <Fragment key={a.id}>
+                    <tr>
+                      <td>{a.company}</td><td>{a.role}</td><td>{appliedDate(a)}</td>
+                      <td>
+                        {editable ? (
+                          <select value={a.status} onChange={e => updateStatus(a.id, e.target.value)}>
+                            {STATUS_ORDER.map(st => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
+                          </select>
+                        ) : <span style={{ ...s.pill, ...statusColor(a.status) }}>{STATUS_LABEL[a.status] || a.status}</span>}
+                      </td>
+                      <td>{TIER_OPTIONS.find(t => t.value === a.tier)?.label.replace('Tier —', '—') || '—'}</td>
+                      <td><button style={s.linkBtn} onClick={() => setExpandedApp(expandedApp === a.id ? null : a.id)}>{expandedApp === a.id ? 'Hide' : 'Details'}</button></td>
+                      <td>{editable && <button style={s.del} onClick={() => deleteApp(a.id)}>×</button>}</td>
+                    </tr>
+                    {expandedApp === a.id && (
+                      <tr>
+                        <td colSpan={7} style={s.detailsCell}>
+                          <div style={s.detailsGrid}>
+                            <DetailField label="Req / level" value={a.req} editable={editable} onChange={v => updateApp(a.id, { req: v })} />
+                            <DetailField label="Job URL" value={a.url} editable={editable} onChange={v => updateApp(a.id, { url: v })} />
+                            <DetailField label="CV variant" value={a.cvVariant} editable={editable} onChange={v => updateApp(a.id, { cvVariant: v })} />
+                            <DetailField label="Last touch" type="date" value={a.lastTouchAt} editable={editable} onChange={v => updateApp(a.id, { lastTouchAt: v })} />
+                            <DetailField label="Next touch" type="date" value={a.nextTouchAt} editable={editable} onChange={v => updateApp(a.id, { nextTouchAt: v })} />
+                            <DetailField label="Notes" value={a.notes} editable={editable} onChange={v => updateApp(a.id, { notes: v })} wide />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
+
+      {subtab === 'contacts' && (
+        <section style={s.section}>
+          <div style={s.eyebrow}>Network</div>
+          <h2 style={s.h2}>Contacts</h2>
+          {editable && (
+            <>
+              <div style={s.appForm}>
+                <input style={s.input} placeholder="Name" value={contactForm.name} onChange={e => setContactForm({ ...contactForm, name: e.target.value })} />
+                <input style={s.input} placeholder="Company" value={contactForm.company} onChange={e => setContactForm({ ...contactForm, company: e.target.value })} />
+                <input style={s.input} placeholder="Role" value={contactForm.role} onChange={e => setContactForm({ ...contactForm, role: e.target.value })} />
+                <input style={s.input} placeholder="Alumni source (IIM-A, Oracle…)" value={contactForm.alumniSource} onChange={e => setContactForm({ ...contactForm, alumniSource: e.target.value })} />
+              </div>
+              <div style={{ ...s.appForm, gridTemplateColumns: '1fr 1fr auto', marginTop: -8 }}>
+                <input style={s.input} placeholder="Channel (LinkedIn, email…)" value={contactForm.channel} onChange={e => setContactForm({ ...contactForm, channel: e.target.value })} />
+                <input style={s.input} type="date" value={contactForm.contactedAt} onChange={e => setContactForm({ ...contactForm, contactedAt: e.target.value })} />
+                <button style={s.btn} onClick={addContact}>Add</button>
+              </div>
+            </>
+          )}
+          {contacts.length === 0 && <div style={s.emptyRow}>No contacts logged yet.</div>}
+          {contacts.length > 0 && (
+            <table style={s.table}>
+              <thead><tr><th>Name</th><th>Company</th><th>Contacted</th><th>Replied</th><th>Next touch</th><th></th></tr></thead>
+              <tbody>
+                {contacts.slice().sort((a, b) => new Date(b.contactedAt) - new Date(a.contactedAt)).map(c => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td>{c.company || '—'}</td>
+                    <td>{c.contactedAt}</td>
+                    <td><input type="checkbox" checked={!!c.replied} disabled={!editable} onChange={() => updateContact(c.id, { replied: !c.replied })} /></td>
+                    <td>{editable ? <input style={s.dateCell} type="date" value={c.nextTouchAt || ''} onChange={e => updateContact(c.id, { nextTouchAt: e.target.value })} /> : (c.nextTouchAt || '—')}</td>
+                    <td>{editable && <button style={s.del} onClick={() => deleteContact(c.id)}>×</button>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+        </section>
+      )}
+
+      {subtab === 'followups' && (
+        <section style={s.section}>
+          <div style={s.eyebrow}>Needs attention</div>
+          <h2 style={s.h2}>Follow-ups</h2>
+          {followups.length === 0 && <div style={s.emptyRow}>Nothing needs a follow-up right now.</div>}
+          {followups.map(f => (
+            <div key={f.kind + f.id} style={s.followupRow}>
+              <span style={{ ...s.followupKind, background: f.kind === 'app' ? '#EEF1FA' : '#F3EEFA', color: f.kind === 'app' ? '#3B5BA9' : '#7A4FC9' }}>{f.kind === 'app' ? 'App' : 'Contact'}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 13.5 }}>{f.label}</div>
+                <div style={{ fontSize: 12, color: theme.color.textMuted }}>{f.reason}</div>
+              </div>
+            </div>
+          ))}
         </section>
       )}
 
@@ -362,13 +479,27 @@ function WeekAccordion({ week, taskList, tasks, onToggle, expanded, onExpand, ed
   );
 }
 
+function DetailField({ label, value, editable, onChange, type = 'text', wide }) {
+  return (
+    <div style={wide ? { gridColumn: '1 / -1' } : undefined}>
+      <div style={s.detailLabel}>{label}</div>
+      {editable
+        ? <input style={s.input} type={type} value={value || ''} onChange={e => onChange(e.target.value)} />
+        : <div style={s.detailValue}>{value || '—'}</div>}
+    </div>
+  );
+}
+
 function statusColor(status) {
   const map = {
     applied: { background: '#2E3A55', color: '#9DB4F0' },
     screening: { background: '#4A3A1C', color: '#E8A33D' },
+    screen: { background: '#4A3A1C', color: '#E8A33D' },
     interview: { background: '#3A2E52', color: '#C6A8F0' },
+    loop: { background: '#3A2E52', color: '#C6A8F0' },
     offer: { background: '#1E4231', color: '#6FD1A0' },
-    rejected: { background: '#402626', color: '#E39494' }
+    rejected: { background: '#402626', color: '#E39494' },
+    cold: { background: '#31353F', color: '#9AA0AE' }
   };
   return map[status] || {};
 }
@@ -388,8 +519,9 @@ const s = {
   h2: { fontFamily: theme.font.heading, fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
   task: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 0', borderBottom: `1px solid ${theme.color.border}` },
   addrow: { display: 'flex', gap: 8, marginTop: 12 },
-  input: { flex: 1, padding: '9px 11px', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.sm, fontSize: 13.5 },
+  input: { flex: 1, padding: '9px 11px', border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.sm, fontSize: 13.5, width: '100%', boxSizing: 'border-box' },
   btn: { background: theme.color.dark, color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+  linkBtn: { background: 'none', border: 'none', color: theme.color.text, textDecoration: 'underline', cursor: 'pointer', fontSize: 12, padding: 0 },
   week: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, marginBottom: 8, overflow: 'hidden' },
   weekHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', background: theme.color.bg },
   appForm: { display: 'grid', gridTemplateColumns: '1.3fr 1.3fr 1fr 1fr auto', gap: 8, marginBottom: 16 },
@@ -405,5 +537,12 @@ const s = {
   tierRow: { borderBottom: `1px solid ${theme.color.border}`, padding: '10px 0' },
   tierTop: { display: 'flex', justifyContent: 'space-between', marginBottom: 3 },
   tierOdds: { fontFamily: theme.font.mono, fontSize: 12.5, color: theme.color.success, fontWeight: 700 },
-  tierCompanies: { fontSize: 12, color: theme.color.textMuted, marginBottom: 3 }
+  tierCompanies: { fontSize: 12, color: theme.color.textMuted, marginBottom: 3 },
+  detailsCell: { background: theme.color.bg, padding: '12px 14px', borderBottom: `1px solid ${theme.color.border}` },
+  detailsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 },
+  detailLabel: { fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 3, fontFamily: theme.font.mono },
+  detailValue: { fontSize: 13 },
+  dateCell: { padding: '4px 6px', border: `1px solid ${theme.color.border}`, borderRadius: 4, fontSize: 12.5 },
+  followupRow: { display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 0', borderBottom: `1px solid ${theme.color.border}` },
+  followupKind: { fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 4, flexShrink: 0, marginTop: 2 }
 };

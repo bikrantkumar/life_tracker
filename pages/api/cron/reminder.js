@@ -1,4 +1,5 @@
 import { getSupabase } from '../../../lib/supabase';
+import { getFollowups } from '../../../lib/followups';
 import { Resend } from 'resend';
 
 // Same week plan as the frontend — keep in sync if you edit one, edit both.
@@ -65,13 +66,27 @@ function buildChecklistSectionHtml(checklistTracks, todayIso) {
   return `<h3>Checklist</h3>${parts.join('')}`;
 }
 
-function buildEmailHtml(week, jobsHtml, checklistHtml) {
+// Third section: nudges from the pure getFollowups() rules (stale applied
+// apps, screens gone quiet, contacts with no reply, anything due today).
+function buildFollowupsSectionHtml(jobsTrack) {
+  if (!jobsTrack) return null;
+  const followups = getFollowups(jobsTrack.data);
+  if (followups.length === 0) return null;
+
+  return `
+    <h3>Follow-ups</h3>
+    <ul>${followups.map(f => `<li>${f.label} — ${f.reason}</li>`).join('')}</ul>
+  `;
+}
+
+function buildEmailHtml(week, jobsHtml, checklistHtml, followupsHtml) {
   return `
     <div style="font-family:sans-serif;max-width:520px;">
       <h2 style="margin-bottom:4px;">Daily check-in — ${week.title}</h2>
       <p style="color:#666;font-size:14px;">Open your tracker and update today's progress.</p>
       ${jobsHtml || ''}
       ${checklistHtml || ''}
+      ${followupsHtml || ''}
       <p><a href="${process.env.APP_URL}">Open your tracker →</a></p>
     </div>
   `;
@@ -108,9 +123,10 @@ export default async function handler(req, res) {
   for (const [userId, { jobs, checklists }] of byUser) {
     const jobsHtml = jobs ? buildJobsSectionHtml(jobs.data?.apps || []) : null;
     const checklistHtml = buildChecklistSectionHtml(checklists, todayIso);
+    const followupsHtml = buildFollowupsSectionHtml(jobs);
 
     // Nothing worth emailing about for this user today.
-    if (!jobsHtml && !checklistHtml) continue;
+    if (!jobsHtml && !checklistHtml && !followupsHtml) continue;
 
     const { data: userData, error: userError } = await supabase.auth.admin.getUserById(userId);
     if (userError || !userData?.user?.email) continue;
@@ -119,7 +135,7 @@ export default async function handler(req, res) {
       from: process.env.REMINDER_FROM_EMAIL,
       to: userData.user.email,
       subject: `Job search check-in — ${week.title}`,
-      html: buildEmailHtml(week, jobsHtml, checklistHtml)
+      html: buildEmailHtml(week, jobsHtml, checklistHtml, followupsHtml)
     });
     results.push({ email: userData.user.email, sent: !sendError });
   }

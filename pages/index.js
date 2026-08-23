@@ -6,6 +6,7 @@ import Layout from '../components/Layout';
 import TrackForm from '../components/TrackForm';
 import Heatmap from '../components/Heatmap';
 import { summarizeTrack, activityCounts } from '../lib/stats';
+import { getFollowups } from '../lib/followups';
 import { theme } from '../lib/theme';
 
 function todayIso() { return new Date().toISOString().slice(0, 10); }
@@ -51,6 +52,9 @@ export default function Dashboard() {
     });
   });
 
+  const jobsTrack = tracks.find(t => t.entry_type === 'jobs');
+  const jobFollowups = jobsTrack ? getFollowups(jobsTrack.data) : [];
+
   return (
     <Layout user={user} tracks={tracks}>
       <div style={s.topRow}>
@@ -68,7 +72,7 @@ export default function Dashboard() {
         </section>
       )}
 
-      {todayChecklistItems.length > 0 && (
+      {(todayChecklistItems.length > 0 || jobFollowups.length > 0) && (
         <section style={s.section}>
           <div style={s.eyebrow}>Today</div>
           <h2 style={s.h2}>Still to do</h2>
@@ -78,6 +82,15 @@ export default function Dashboard() {
               <span style={s.todoLabel}>{item.label}</span>
               <span style={{ ...s.todoTag, color: track.color }}>{track.emoji} {track.label}</span>
             </div>
+          ))}
+          {jobFollowups.map(f => (
+            <Link key={f.kind + f.id} href={`/track/${jobsTrack.id}`} style={s.followupLink}>
+              <div style={s.todoRow}>
+                <span style={{ ...s.followupDot, background: jobsTrack.color }} />
+                <span style={s.todoLabel}>{f.label} — <span style={{ color: theme.color.textMuted }}>{f.reason}</span></span>
+                <span style={{ ...s.todoTag, color: jobsTrack.color }}>{jobsTrack.emoji} {jobsTrack.label}</span>
+              </div>
+            </Link>
           ))}
         </section>
       )}
@@ -114,6 +127,8 @@ const s = {
   todoRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${theme.color.border}` },
   todoLabel: { flex: 1, fontSize: 13.5 },
   todoTag: { fontSize: 11.5, fontWeight: 600 },
+  followupLink: { display: 'block', textDecoration: 'none', color: theme.color.text },
+  followupDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
   empty: { textAlign: 'center', padding: 40, color: theme.color.textMuted, fontFamily: theme.font.mono },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 },
   card: { display: 'block', textDecoration: 'none', color: theme.color.text, background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, overflow: 'hidden' },
