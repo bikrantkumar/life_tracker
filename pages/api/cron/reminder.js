@@ -4,13 +4,15 @@ import { Resend } from 'resend';
 
 // Same week plan as the frontend — keep in sync if you edit one, edit both.
 const WEEKS = [
-  { id: 'w1', title: 'Week 1 · Foundation', start: '2026-07-14' },
-  { id: 'w2', title: 'Week 2 · Apply + Network', start: '2026-07-21' },
-  { id: 'w3', title: 'Week 3 · Apply + Network', start: '2026-07-28' },
-  { id: 'w4', title: 'Week 4 · First-round momentum', start: '2026-08-04' },
-  { id: 'w5', title: 'Week 5 · Interview depth', start: '2026-08-11' },
-  { id: 'w6', title: 'Week 6 · Interview depth + Close', start: '2026-08-18' },
-  { id: 'w7', title: 'Week 7 · Decision & Close', start: '2026-08-25' }
+  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', start: '2026-07-14' },
+  { id: 'w2', title: 'Week 2 · First Applications Out', start: '2026-07-21' },
+  { id: 'w3', title: 'Week 3 · Hold the Cadence', start: '2026-07-28' },
+  { id: 'w4', title: 'Week 4 · First Recruiter Screens', start: '2026-08-04' },
+  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', start: '2026-08-11' },
+  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', start: '2026-08-18' },
+  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', start: '2026-08-25' },
+  { id: 'w8', title: 'Week 8 · Toward the First Offer', start: '2026-09-01' },
+  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', start: '2026-09-08' }
 ];
 
 function currentWeek() {

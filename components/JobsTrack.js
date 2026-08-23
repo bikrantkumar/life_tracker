@@ -19,92 +19,136 @@ const TIER_OPTIONS = [
   { value: 'other', label: 'Other' }
 ];
 
+// Matches the strategy in Desktop/Career/application-strategy.md and README.md
+// (Aug 2026): Tier 1 unicorns are the training ground + leverage generator,
+// Tier 2 (Amazon/Microsoft/Uber/LinkedIn) is the real target but tenure-gated,
+// Tier 3 (Google/Meta APM/RPM) is a targeted bet. No fixed end date -- the
+// last phase is open-ended on purpose (multi-cycle search, not a countdown).
 const WEEKS = [
-  { id: 'w1', title: 'Week 1 · Foundation', dates: 'Jul 14-20', tasks: [
-    'Consolidate the 3 CV versions into one clean base resume',
-    'Set up job alerts on LinkedIn, Naukri, Wellfound for target roles',
-    'List 8-10 target companies (logistics, payments, growth)',
-    'Message 5 IIM-A / Myntra-Flipkart contacts for referrals',
-    'Draft your one-line pitch / summary for outreach messages'
+  { id: 'w1', title: 'Week 1 · Foundation & Launch Prep', dates: 'Jul 14-20', tasks: [
+    'Turn on LinkedIn "Open to Work" (recruiter-only visibility, not the public banner)',
+    'Set up job alerts for target titles -- Bengaluru + Remote India, past 24 hours',
+    'Map 15 referral contacts via the LinkedIn Alumni tool (IIM Ahmedabad + Thapar University, filtered by target company)',
+    'Draft the InMail template for messaging hiring managers directly'
   ]},
-  { id: 'w2', title: 'Week 2 · Apply + Network', dates: 'Jul 21-27', tasks: [
-    'Apply to 5-8 roles, tailoring resume keywords per JD',
-    'Send 5 more referral / warm outreach messages',
-    'Write out 2 STAR stories (Value Shipping, Polygon Serviceability)',
-    'Do 1 mock product-sense question end to end'
+  { id: 'w2', title: 'Week 2 · First Applications Out', dates: 'Jul 21-27', tasks: [
+    'Milestone: LinkedIn optimized, ~15 referral contacts mapped, first 10 applications in',
+    'Send first 10 applications -- mix of Tier 1 + Tier 2, right CV variant per role',
+    'Send 5 referral outreaches via the alumni tool',
+    'Send 2 InMails to hiring managers (not recruiters)',
+    'Log every application and contact in the tracker'
   ]},
-  { id: 'w3', title: 'Week 3 · Apply + Network', dates: 'Jul 28 - Aug 3', tasks: [
-    'Apply to 5-8 more roles',
-    'Follow up on Week 1-2 applications with no response',
-    'Write 2 more STAR stories from your Oracle + growth bullets',
-    'Practice 1 guesstimate / metrics case'
+  { id: 'w3', title: 'Week 3 · Hold the Cadence', dates: 'Jul 28 - Aug 3', tasks: [
+    'Keep the weekly rhythm: 3-5 Tier 1 applications + 2-3 Tier 2 applications',
+    '5 more referral outreaches, 2 more InMails',
+    'Use Applicant Insights to triage -- top-tier ranking gets a tailored app, otherwise skip it',
+    'Apply to PM2 / lateral-band reqs too, not just Senior PM -- widens the eligible pool'
   ]},
-  { id: 'w4', title: 'Week 4 · First-round momentum', dates: 'Aug 4-10', tasks: [
-    'Audit response rate -- if low, revisit CV targeting/level',
-    "Keep applying at the same pace (don't stop for early interviews)",
+  { id: 'w4', title: 'Week 4 · First Recruiter Screens', dates: 'Aug 4-10', tasks: [
+    'Milestone: first recruiter screens landing',
     'Prep company-specific notes for any screens booked',
+    'Audit response rate -- if low, revisit CV targeting/level',
+    "Keep applying at the same pace, don't slow down for early interviews",
     'Refresh LinkedIn headline + About section'
   ]},
-  { id: 'w5', title: 'Week 5 · Interview depth', dates: 'Aug 11-17', tasks: [
-    'Shift focus to interview prep over new applications',
-    'Run 2 mock product design / sense rounds',
-    'Prepare thoughtful questions for each interviewer',
+  { id: 'w5', title: 'Week 5 · Interview Prep Ramps Up', dates: 'Aug 11-17', tasks: [
+    "Rehearse the Value Shipping story out loud until it's under 3 minutes",
+    'Write the attribution one-liner for every headline number (₹250Cr GMV, ₹50Cr, $2M, ₹4Cr, ₹3Cr, 30bps RTO)',
+    'Draft the "~15-month tenure" answer, say it out loud until matter-of-fact',
+    'Prepare thoughtful, company-specific questions for each interviewer'
+  ]},
+  { id: 'w6', title: 'Week 6 · First Tier 1 Loops', dates: 'Aug 18-24', tasks: [
+    'Milestone: first full Tier 1 loops -- your first real reps',
+    'Run 1-2 mock product-sense interviews before your first real loop',
+    'Fill in the STAR "Action" sections for Value Shipping and Demand Shaping',
+    'Track feedback themes across loops, revise weak spots immediately',
     'Line up 2-3 references'
   ]},
-  { id: 'w6', title: 'Week 6 · Interview depth + Close', dates: 'Aug 18-24', tasks: [
-    'Continue interview loops, track feedback themes',
-    'Prep negotiation range using market data',
-    'Keep 1-2 backup applications warm in case timelines slip'
+  { id: 'w7', title: 'Week 7 · Loops Running in Parallel', dates: 'Aug 25-31', tasks: [
+    'Push for 6-8 processes running in parallel, not sequential -- that creates offer-timing overlap',
+    'Fill in STAR Actions for Myntra Luxe (highest-scrutiny number) and Polygon Serviceability',
+    'Keep 1-2 backup applications warm in case timelines slip',
+    'Continue Tier 1 loops, keep tracking feedback themes'
   ]},
-  { id: 'w7', title: 'Week 7 · Decision & Close', dates: 'Aug 25-31', tasks: [
-    'Compare offers on comp, scope, team, growth',
-    'Negotiate -- use competing offers as leverage if you have them',
-    'Sign, notify other pipelines, plan notice period'
+  { id: 'w8', title: 'Week 8 · Toward the First Offer', dates: 'Sep 1-7', tasks: [
+    'Review comp bands for your target tier before any comp conversation',
+    'Prep your negotiation range using market data',
+    'Fill in remaining STAR Actions (Fraud/RTO, Oracle)',
+    'Keep the application/referral cadence going in the background'
+  ]},
+  { id: 'w9', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Sep 8 onward', tasks: [
+    'Milestone: Week 10-12 first Tier 1 offer realistic · Month 4+ go hard at Tier 2 with offers in hand',
+    'When a Tier 1 offer lands, compare it on comp, scope, team, and growth',
+    "Use a live offer as leverage to accelerate a stalled Tier 2 loop -- recruiters move when there's a deadline",
+    'Go hard at Tier 2 applications once you have 4+ loops of practice and an offer in hand',
+    'Keep notice period math in mind -- plan 2-3 months between offer and first day'
   ]}
 ];
 
-const PREP_PRIORITIES = [
-  "Rehearse the Value Shipping story until it's fluent — your best 'product sense' evidence (pricing psychology, willingness-to-pay, choice architecture). Default answer for 'tell me about a project you're proud of.'",
-  'Prepare a clean attribution breakdown for every headline number (₹250Cr+ GMV, ₹50Cr unlock, $2M savings) — exactly what you owned vs. what the team/org executed. Highest-risk gap if left unaddressed.',
-  'Practice owning the ~15-month PM tenure directly and unapologetically — state the timeline plainly, then pivot immediately to depth of impact within that window.',
-  'Build STAR-format deep-dives for your top 3-4 CV bullets per target company/role, matched to the CV variant (logistics vs. generic) you\'re using for that application.',
-  'Match prep style to company tier before each loop — Amazon (Leadership Principles + written narratives), Google/Meta (structured product-sense frameworks), Indian unicorns (conversational, ownership-focused).'
+// Week-by-week interview prep, aligned with the WEEKS job-search cadence
+// above. Tasks are objects ({text, link?}) instead of plain strings so a
+// task can carry a real reference link -- rendered by PrepWeekAccordion.
+const PREP_WEEKS = [
+  { id: 'pw1', title: 'Week 1 · Story Foundations', dates: 'Jul 14-20', tasks: [
+    { text: "Rehearse the Value Shipping story out loud until it's under 3 minutes" },
+    { text: 'Write the attribution one-liner for every headline number (₹250Cr GMV, ₹50Cr, $2M, ₹4Cr, ₹3Cr, 30bps RTO)' },
+    { text: 'Draft the "~15-month tenure" answer, say it out loud until matter-of-fact' },
+    { text: 'Reconcile the Polygon Serviceability numbers (40% fewer misroutes + ₹5-7Cr, vs. misroute 2.5%→1.58%) — pick which one you can defend' }
+  ]},
+  { id: 'pw2', title: 'Week 2 · Fill In the Story Bank', dates: 'Jul 21-27', tasks: [
+    { text: 'Fill in the Action for Value Shipping — how the idea came about, who you had to convince, the experiment design' },
+    { text: 'Fill in the Action for Demand Shaping & Search Speed — ranking logic, the latency tradeoffs engineering raised' },
+    { text: 'Read the Amazon Leadership Principles and map 2 stories to each relevant one', link: 'https://www.amazon.jobs/en/principles' }
+  ]},
+  { id: 'pw3', title: 'Week 3 · Company-Specific Layer', dates: 'Jul 28 - Aug 3', tasks: [
+    { text: 'Fill in the Action for Myntra Luxe — the highest-scrutiny number; be ready to draw the line between what you owned vs. inherited' },
+    { text: 'Fill in the Action for Polygon Serviceability — how you drove alignment across Myntra/Ekart/Flipkart' },
+    { text: 'Practice the Google/Meta structured product-sense framework (segmentation → pain points → solutions → prioritization → metrics)', link: 'https://www.tryexponent.com/courses/pm-interview' }
+  ]},
+  { id: 'pw4', title: 'Week 4 · Remaining Stories + First Mock', dates: 'Aug 4-10', tasks: [
+    { text: 'Fill in the Action for Fraud/RTO — threshold tradeoffs, how you tuned for false positives' },
+    { text: 'Fill in the Action for Oracle — your proof point for ramping into a new org' },
+    { text: 'Run 1 mock interview end to end', link: 'https://www.tryexponent.com/' }
+  ]},
+  { id: 'pw5', title: 'Week 5 · First Loop Readiness', dates: 'Aug 11-17', tasks: [
+    { text: 'Prep 2 STAR stories per relevant Amazon LP if one is on your calendar (Ownership, Customer Obsession, Dive Deep, Bias for Action, Deliver Results)' },
+    { text: 'Prepare 2-3 thoughtful, company-specific questions per interviewer' },
+    { text: 'Line up 2-3 references' }
+  ]},
+  { id: 'pw6', title: 'Week 6 · First Tier 1 Loops', dates: 'Aug 18-24', tasks: [
+    { text: "Run the loop — track feedback themes immediately after each round, don't let them go cold" },
+    { text: 'Get feedback specifically on the Myntra Luxe story — the one most likely to draw pushback' },
+    { text: 'Revise any story that landed flat before your next loop' }
+  ]},
+  { id: 'pw7', title: 'Week 7-8 · Parallel Loops & Negotiation Prep', dates: 'Aug 25 - Sep 7', tasks: [
+    { text: 'Keep 6-8 processes moving in parallel — that overlap is what creates real negotiation leverage' },
+    { text: 'Review comp bands for your target tier before any comp conversation', link: 'https://www.levels.fyi/' },
+    { text: 'Prep your negotiation range using market data', link: 'https://www.lennysnewsletter.com/' }
+  ]},
+  { id: 'pw8', title: 'Week 9+ · Leverage & Tier 2 Push', dates: 'Sep 8 onward', tasks: [
+    { text: 'Use a live Tier 1 offer as leverage to accelerate a stalled Tier 2 loop' },
+    { text: 'For Google APM / Meta RPM, lead with the engineer→PM transition and learning velocity in every answer' },
+    { text: 'Re-check company tier before each new loop: Amazon = LPs + written narratives · Microsoft/Uber/LinkedIn = conversational + structured, emphasize scope not tenure · Google/Meta = structured frameworks · Tier 1 unicorns = conversational, ownership-focused' }
+  ]}
 ];
 
+// Full S/T/A/R scaffolds (from Desktop/Career/interview-prep/story-bank.md).
 const STAR_STORIES = [
-  { title: 'Value Shipping', mechanism: 'A/B test offering a discount for slower, non-air shipping instead of charging a premium for speed — self-funded a +135 basis points D1 speed lift with zero net margin drag.', attribution: 'Your best signature story. Rehearse until it\'s under 90 seconds and fluent.' },
-  { title: 'Demand Shaping / Search Speed', mechanism: 'Built a serviceability-speed engine and demand-shaping logic that surfaced faster-shipping styles higher in search rankings; cut latency ~40ms.', attribution: 'Broadens you beyond "ops PM" — lead with this for non-logistics companies.' },
-  { title: 'Myntra Luxe GMV (₹250Cr+)', mechanism: "Enabling infrastructure behind Myntra's #1 strategic bet since late 2024 — Darveys ₹150Cr, PAN-verified orders ₹60Cr, SJIT MFB ₹40Cr, plus ₹50Cr via Fine-Jewelry returns.", attribution: 'Highest-scrutiny number on the CV. Know the exact breakdown, not just the total — a sharp interviewer will ask for it.' },
-  { title: 'Polygon Serviceability', mechanism: 'Pincode-to-polygon migration of last-mile routing, co-architected with Ekart — ~40% fewer misroutes, ₹5-7Cr saved.', attribution: 'An alternate framing ("misroute 2.5%→1.58%") exists too — pick one number and stay consistent if pressed.' },
-  { title: 'Oracle: RPC methodology + Jira consolidation', mechanism: 'Self-pioneered an RPC methodology that cut migration time 80% (later adopted org-wide); separately consolidated Jira environments to cut $2M+ in license costs.', attribution: 'Your best proof point for "how do you know you can succeed elsewhere" — a real prior ramp into a new domain.' }
+  { title: 'Value Shipping', situation: 'Faster (air) shipping cost significantly more per order; the standard e-commerce move — charge a premium for speed — frames speed as an upsell and depresses uptake.', action: 'Inverted the framing: offered a discount for customers opting into a slower, non-air delivery promise, instead of charging extra for the fast option. That measures true willingness-to-pay and lets savings from self-selected slow shipments fund the fast ones.', result: '+135 basis points D1 speed lift, self-funded with zero net margin drag. Launched in Delhi/Lucknow.', useFor: "Default answer for 'project you're proud of' — your best product-sense evidence." },
+  { title: 'Demand Shaping / Search Speed', situation: 'Delivery speed drove conversion, but the search experience gave no visibility into which styles would actually ship fast to a given customer.', action: 'Built a serviceability-speed engine and demand-shaping ranking logic that surfaced faster-shipping styles higher, without degrading relevance.', result: '~40ms latency reduction; lifted conversion on speed-sensitive queries.', useFor: 'Most "core consumer product" story in the set — lead with this at Google/Meta/Microsoft/Uber/LinkedIn.' },
+  { title: 'Myntra Luxe GMV (₹250Cr+)', situation: "Myntra Luxe became the company's top strategic bet from late 2024 — high-value orders need different fraud, verification, and returns handling than regular fashion e-commerce.", action: 'Built the last-mile/returns capabilities behind the vertical: PAN/high-value order verification, a serialized 2-way jewelry-returns flow, DSE-gated cohorts, seller-QC-gated refunds.', result: '₹250Cr+ annualized run-rate GMV enabled (Darveys ₹150Cr, PAN-verified ₹60Cr, SJIT MFB ₹40Cr), plus ₹50Cr via Fine-Jewelry returns.', useFor: 'Highest-scrutiny number on the CV — always frame with the Luxe context first, never state ₹250Cr bare, and know exactly what you owned vs. inherited.' },
+  { title: 'Polygon Serviceability', situation: 'Last-mile serviceability was modeled on pincodes — coarse, and mismatched to actual courier delivery geography, causing misroutes.', action: 'Migrated the serviceability model from pincode-based to polygon-based, coordinating the change across Myntra, Ekart, and Flipkart.', result: '~40% fewer misroutes, ₹5-7Cr saved. (An alternate framing — misroute 2.5%→1.58% — exists in old drafts; pick one and stay consistent.)', useFor: 'Cross-organizational influence without authority + systems thinking. Strong for logistics-CV roles.' },
+  { title: 'Fraud / RTO via ML Signals', situation: 'Return fraud and RTO losses were a material cost, especially on high-value orders.', action: 'Integrated ML-based Device Intelligence (fingerprint IDs + integrity signals) into returns adjudication, plus automated CoD-limit throttling for high-RTO cohorts.', result: '₹3Cr+ fraud losses cut, RTO reduced 30 basis points; separately recovered ₹4Cr+ in courier-billing leakage.', useFor: 'Shows comfort with ML/risk systems and the false-positive/customer-friction tradeoff — a real product judgment call.' },
+  { title: 'Oracle → the Ramp-Into-a-New-Org Story', situation: 'Software Engineer at Oracle, owning auth, integrations, and platform tooling for 29K+ daily active users.', action: 'Self-pioneered an RPC-based migration methodology later taught across teams; consolidated Jira environments org-wide; led a 4-member team; mentored 5+ interns.', result: 'Fast-track promotion in 12 months (vs ~36-month average); top 1%ile customer feedback; $2M+ license-cost reduction; 80% faster migrations.', useFor: "Use for 'tell me about yourself' and — most usefully — as proof you can ramp successfully in a new organization." }
 ];
 
+// Matches README.md's "no compromise, multi-cycle" framing: Tier 1 is
+// practice + leverage, Tier 2 is the actual target (tenure-gated, resolves
+// with time), Tier 3 is a targeted bet via APM/RPM rather than the main plan.
 const COMPANY_TIERS = [
-  { tier: 'Large Indian unicorns/decacorns', companies: 'Flipkart (corporate), Swiggy, Zomato/Blinkit, PhonePe, CRED, Paytm, Meesho, Delhivery, Porter, Urban Company', odds: '~65-75%', style: 'Conversational, ownership-focused. Weighs IIM-A brand + quantified impact heavily, flexible on strict YOE.' },
-  { tier: 'Global tech, broader PM ladders', companies: 'Amazon, Microsoft, Uber, LinkedIn', odds: '~30-40%', style: 'Amazon = Leadership Principles + written narratives. Constraint is PM-tenure banding, not comp ceiling.' },
-  { tier: 'Google/Meta — normal lateral posting', companies: 'Google, Meta', odds: '~10-15%', style: 'Structured product-sense frameworks. Tenure/domain mismatch is the binding constraint.' },
-  { tier: 'Google APM / Meta RPM programs', companies: 'Google, Meta (associate/rotational tracks)', odds: '~5-10%', style: 'Designed for short PM tenure + strong pedigree + ex-engineer background. Pursue as a targeted bet, not the primary strategy.' }
-];
-
-const PREP_PHASES = [
-  { id: 'p1', title: 'Phase 1 · Story Fluency', tasks: [
-    'Write the exact attribution breakdown for each headline number (what you owned vs. what the team/org executed)',
-    'Rehearse the Value Shipping story out loud 3x until it\'s under 90 seconds and fluent',
-    'Draft STAR-format write-ups for your top 4 CV bullets (logistics variant)',
-    'Draft the "~15-month tenure" answer and say it out loud until it sounds confident, not apologetic'
-  ]},
-  { id: 'p2', title: 'Phase 2 · Mock Rounds', tasks: [
-    'Run 1 product-sense mock interview (Exponent, a peer, or similar)',
-    'Run 1 execution/metrics case (guesstimate or diagnose-a-metric-drop style)',
-    'Run 1 behavioral loop covering "how do you know you can succeed elsewhere" using the Oracle→Myntra transition',
-    'Get feedback specifically on the Myntra Luxe GMV story — it\'s the highest-scrutiny number'
-  ]},
-  { id: 'p3', title: 'Phase 3 · Tailor & Negotiate', tasks: [
-    'Before each interview, re-check the company tier and adjust prep style + CV variant accordingly',
-    'Prep 2-3 thoughtful, company-specific questions per interviewer',
-    'Review comp bands for that company\'s tier before any compensation conversation',
-    'Know your target going in: ~40% hike (~₹36.2L fixed) if the brand is strong — comp maximization matters less than brand for well-known companies'
-  ]}
+  { tier: 'Tier 1 — training ground + leverage', companies: 'Flipkart (corporate), Swiggy/Instamart, Zomato/Blinkit, PhonePe, CRED, Paytm, Meesho, Delhivery, Porter, Urban Company', note: 'Best profile match, flexible on strict YOE. Move first — reps here make you sharper for Tier 2, and a live offer is your best leverage to accelerate a stalled Tier 2 loop.' },
+  { tier: 'Tier 2 — the actual target', companies: 'Amazon, Microsoft, Uber, LinkedIn', note: 'Strong brands, tenure-gated banding. The real constraint is PM tenure, not comp — and it resolves on its own every month at Myntra. Apply to PM2/lateral-band reqs, not just Senior PM.' },
+  { tier: 'Tier 3 — targeted shots', companies: 'Google, Meta — specifically Google APM / Meta RPM', note: 'Hardest tier; not the main plan. APM/RPM programs are built for short PM tenure + strong technical/MBA pedigree — a better fit than a normal lateral senior-PM req.' }
 ];
 
 const RESOURCES = [
@@ -140,9 +184,9 @@ export default function JobsTrack({ data, onSave, editable }) {
   const customTasks = data.customTasks || {};
   const prepDone = data.prepDone || {};
   const starDone = data.starDone || {};
-  const sprintDone = data.sprintDone || {};
   const [subtab, setSubtab] = useState('today');
   const [expandedWeek, setExpandedWeek] = useState(null);
+  const [expandedPrepWeek, setExpandedPrepWeek] = useState(null);
   const [expandedApp, setExpandedApp] = useState(null);
   const [form, setForm] = useState({ company: '', role: '', appliedAt: new Date().toISOString().slice(0, 10), status: 'applied', tier: '', source: '' });
   const [contactForm, setContactForm] = useState({ name: '', company: '', role: '', alumniSource: '', channel: '', contactedAt: new Date().toISOString().slice(0, 10) });
@@ -165,9 +209,8 @@ export default function JobsTrack({ data, onSave, editable }) {
   const updateStatus = (id, status) => updateApp(id, { status });
   const deleteApp = (id) => patch({ apps: apps.filter(a => a.id !== id) });
   const toggleRes = (i) => patch({ resDone: { ...resDone, [i]: !resDone[i] } });
-  const togglePrep = (i) => patch({ prepDone: { ...prepDone, [i]: !prepDone[i] } });
+  const togglePrep = (key) => patch({ prepDone: { ...prepDone, [key]: !prepDone[key] } });
   const toggleStar = (i) => patch({ starDone: { ...starDone, [i]: !starDone[i] } });
-  const toggleSprint = (key) => patch({ sprintDone: { ...sprintDone, [key]: !sprintDone[key] } });
 
   const addContact = () => {
     if (!contactForm.name) return;
@@ -204,7 +247,7 @@ export default function JobsTrack({ data, onSave, editable }) {
 
       <div style={s.tabs}>
         {['today', 'plan', 'apps', 'contacts', 'followups', 'prep', 'resources'].map(t => (
-          <button key={t} onClick={() => setSubtab(t)} style={{ ...s.tabBtn, ...(subtab === t ? s.tabBtnActive : {}) }}>
+          <button key={t} className="btn-hover" onClick={() => setSubtab(t)} style={{ ...s.tabBtn, ...(subtab === t ? s.tabBtnActive : {}) }}>
             {t === 'today' ? 'Today' : t === 'plan' ? '7-Week Plan' : t === 'apps' ? 'Applications'
               : t === 'contacts' ? 'Contacts' : t === 'followups' ? `Follow-ups${followups.length ? ` (${followups.length})` : ''}`
               : t === 'prep' ? 'Interview Prep' : 'Resources'}
@@ -362,18 +405,16 @@ export default function JobsTrack({ data, onSave, editable }) {
       {subtab === 'prep' && (
         <>
           <section style={s.section}>
-            <div style={s.eyebrow}>Do these first</div>
-            <h2 style={s.h2}>Priority punch list</h2>
-            {PREP_PRIORITIES.map((text, i) => (
-              <div key={i} style={{ ...s.task, ...(prepDone[i] ? { opacity: 0.55 } : {}) }}>
-                <input type="checkbox" checked={!!prepDone[i]} disabled={!editable} onChange={() => togglePrep(i)} />
-                <label style={prepDone[i] ? { textDecoration: 'line-through' } : {}}>{i + 1}. {text}</label>
-              </div>
+            <div style={s.eyebrow}>Expand a week, check off as you go</div>
+            <h2 style={s.h2}>Interview prep, week by week</h2>
+            {PREP_WEEKS.map(w => (
+              <PrepWeekAccordion key={w.id} week={w} prepDone={prepDone} onToggle={togglePrep} editable={editable}
+                expanded={expandedPrepWeek === w.id} onExpand={() => setExpandedPrepWeek(expandedPrepWeek === w.id ? null : w.id)} />
             ))}
           </section>
 
           <section style={s.section}>
-            <div style={s.eyebrow}>Rehearse these</div>
+            <div style={s.eyebrow}>Reference — rehearse these</div>
             <h2 style={s.h2}>STAR story bank</h2>
             {STAR_STORIES.map((story, i) => (
               <div key={i} style={s.storyCard}>
@@ -381,51 +422,29 @@ export default function JobsTrack({ data, onSave, editable }) {
                   <input type="checkbox" checked={!!starDone[i]} disabled={!editable} onChange={() => toggleStar(i)} />
                   <span style={{ fontWeight: 700, ...(starDone[i] ? { textDecoration: 'line-through', color: theme.color.textFaint } : {}) }}>{story.title}</span>
                 </div>
-                <div style={s.storyBody}>{story.mechanism}</div>
-                <div style={s.storyNote}>{story.attribution}</div>
-              </div>
-            ))}
-          </section>
-
-          <section style={s.section}>
-            <div style={s.eyebrow}>Interview prep sprint</div>
-            <h2 style={s.h2}>3-phase plan</h2>
-            {PREP_PHASES.map(phase => (
-              <div key={phase.id} style={s.week}>
-                <div style={{ ...s.weekHead, cursor: 'default' }}>
-                  <span style={{ fontWeight: 600 }}>{phase.title}</span>
-                </div>
-                <div style={{ padding: '4px 4px 12px' }}>
-                  {phase.tasks.map((t, i) => {
-                    const key = `${phase.id}:${i}`;
-                    const done = !!sprintDone[key];
-                    return (
-                      <div key={i} style={{ ...s.task, ...(done ? { opacity: 0.55 } : {}) }}>
-                        <input type="checkbox" checked={done} disabled={!editable} onChange={() => toggleSprint(key)} />
-                        <label style={done ? { textDecoration: 'line-through' } : {}}>{t}</label>
-                      </div>
-                    );
-                  })}
-                </div>
+                <div style={s.storyRow}><b>S</b> — {story.situation}</div>
+                <div style={s.storyRow}><b>A</b> — {story.action}</div>
+                <div style={s.storyRow}><b>R</b> — {story.result}</div>
+                <div style={s.storyNote}>{story.useFor}</div>
               </div>
             ))}
           </section>
 
           <section style={s.section}>
             <div style={s.eyebrow}>Reference</div>
-            <h2 style={s.h2}>Company tiers &amp; odds</h2>
+            <h2 style={s.h2}>Company tiers &amp; strategy</h2>
+            <div style={{ ...s.storyNote, marginBottom: 12 }}>
+              ⚠️ Most Tier 2 companies enforce a 6-12 month cooldown after a failed loop — don't go in cold. That's why Tier 1 comes first.
+            </div>
             {COMPANY_TIERS.map((t, i) => (
               <div key={i} style={s.tierRow}>
-                <div style={s.tierTop}>
-                  <span style={{ fontWeight: 700 }}>{t.tier}</span>
-                  <span style={s.tierOdds}>{t.odds}</span>
-                </div>
+                <div style={{ fontWeight: 700 }}>{t.tier}</div>
                 <div style={s.tierCompanies}>{t.companies}</div>
-                <div style={s.storyNote}>{t.style}</div>
+                <div style={s.storyNote}>{t.note}</div>
               </div>
             ))}
             <div style={{ ...s.storyNote, marginTop: 12 }}>
-              Current comp ~₹31.85L annualized · Target ~40% hike (~₹36.2L fixed) if the brand is strong · Market bands: PM 3-5yr ₹20-40L, Senior PM 5-8yr ₹35-60L+
+              Only strong, well-known brands — comp is the secondary consideration. Target ~40% hike (~₹36.2L fixed) if the brand is strong; willing to extend the timeline to get there.
             </div>
           </section>
         </>
@@ -468,12 +487,37 @@ function WeekAccordion({ week, taskList, tasks, onToggle, expanded, onExpand, ed
   const doneCount = taskList.filter((_, i) => tasks[`${week.id}:${i}`]).length;
   return (
     <div style={s.week}>
-      <div style={s.weekHead} onClick={onExpand}>
+      <div className="row-hover" style={s.weekHead} onClick={onExpand}>
         <div><span style={{ fontWeight: 600 }}>{week.title}</span><div style={{ fontSize: 11, color: '#6B7280' }}>{week.dates}</div></div>
         <span style={{ color: '#3D8361' }}>{doneCount}/{taskList.length}</span>
       </div>
       {expanded && <div style={{ padding: '4px 4px 12px' }}>
         {taskList.map((t, i) => <TaskRow key={i} weekId={week.id} idx={i} text={t} tasks={tasks} onToggle={onToggle} editable={editable} />)}
+      </div>}
+    </div>
+  );
+}
+
+function PrepWeekAccordion({ week, prepDone, onToggle, expanded, onExpand, editable }) {
+  const doneCount = week.tasks.filter((_, i) => prepDone[`${week.id}:${i}`]).length;
+  return (
+    <div style={s.week}>
+      <div className="row-hover" style={s.weekHead} onClick={onExpand}>
+        <div><span style={{ fontWeight: 600 }}>{week.title}</span><div style={{ fontSize: 11, color: '#6B7280' }}>{week.dates}</div></div>
+        <span style={{ color: '#3D8361' }}>{doneCount}/{week.tasks.length}</span>
+      </div>
+      {expanded && <div style={{ padding: '4px 4px 12px' }}>
+        {week.tasks.map((t, i) => {
+          const key = `${week.id}:${i}`;
+          const done = !!prepDone[key];
+          return (
+            <div key={i} style={{ ...s.task, ...(done ? { opacity: 0.55 } : {}) }}>
+              <input type="checkbox" checked={done} disabled={!editable} onChange={() => onToggle(key)} />
+              <label style={{ flex: 1, ...(done ? { textDecoration: 'line-through' } : {}) }}>{t.text}</label>
+              {t.link && <a href={t.link} target="_blank" rel="noopener noreferrer" style={s.taskLink}>Link ↗</a>}
+            </div>
+          );
+        })}
       </div>}
     </div>
   );
@@ -530,14 +574,13 @@ const s = {
   resGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
   resCard: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, padding: '12px 14px', display: 'flex', gap: 10 },
   resTag: { fontSize: 9.5, letterSpacing: '.06em', textTransform: 'uppercase', color: '#3B5BA9', background: '#EEF1FA', padding: '1px 6px', borderRadius: 3, display: 'inline-block', marginBottom: 5, fontFamily: theme.font.mono },
-  storyCard: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, padding: '12px 14px', marginBottom: 8 },
-  storyHead: { display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6 },
-  storyBody: { fontSize: 13, color: '#333', lineHeight: 1.5, marginBottom: 4 },
-  storyNote: { fontSize: 11.5, color: theme.color.textMuted, fontStyle: 'italic', lineHeight: 1.5 },
+  storyCard: { border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.md, padding: '14px 16px', marginBottom: 8 },
+  storyHead: { display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 },
+  storyRow: { fontSize: 13, color: '#333', lineHeight: 1.55, marginBottom: 5 },
+  storyNote: { fontSize: 11.5, color: theme.color.textMuted, fontStyle: 'italic', lineHeight: 1.5, marginTop: 4 },
   tierRow: { borderBottom: `1px solid ${theme.color.border}`, padding: '10px 0' },
-  tierTop: { display: 'flex', justifyContent: 'space-between', marginBottom: 3 },
-  tierOdds: { fontFamily: theme.font.mono, fontSize: 12.5, color: theme.color.success, fontWeight: 700 },
-  tierCompanies: { fontSize: 12, color: theme.color.textMuted, marginBottom: 3 },
+  tierCompanies: { fontSize: 12, color: theme.color.textMuted, margin: '3px 0' },
+  taskLink: { fontSize: 11.5, fontWeight: 600, color: '#3B5BA9', textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' },
   detailsCell: { background: theme.color.bg, padding: '12px 14px', borderBottom: `1px solid ${theme.color.border}` },
   detailsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 },
   detailLabel: { fontSize: 10.5, letterSpacing: '.06em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 3, fontFamily: theme.font.mono },
