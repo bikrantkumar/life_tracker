@@ -37,6 +37,12 @@ const LLM_TRACK_SEED = {
   }
 };
 
+// A goal appended to the existing "Personal Projects" (checkins) track for
+// the tracker build itself -- matches that track's existing goal shape
+// exactly ({id, text, target, done}), added only if not already present.
+const PROJECTS_TRACK_LABEL = 'Personal Projects';
+const TRACKER_GOAL_TEXT = 'Build the Life Tracker app (multi-user, LLM track, job-pipeline follow-ups)';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
@@ -68,9 +74,10 @@ export default async function handler(req, res) {
     authUser = data.user;
   }
 
-  const { data: existingTracks } = await supabase.from('tracks').select('id, label').eq('user_id', authUser.id);
+  const { data: existingTracks } = await supabase.from('tracks').select('id, label, data').eq('user_id', authUser.id);
   const existingLabels = new Set((existingTracks || []).map(t => t.label));
   const rows = [];
+  let updated = 0;
 
   // One-time legacy migration: only for a user with zero tracks (moves the
   // old single-row tracker_data blob across). Never re-runs once any track
@@ -116,12 +123,32 @@ export default async function handler(req, res) {
     });
   }
 
-  if (rows.length === 0) {
+  if (rows.length > 0) {
+    const { error: insertError } = await supabase.from('tracks').insert(rows).select();
+    if (insertError) return res.status(500).json({ error: insertError.message });
+  }
+
+  // Append the tracker-build goal to the existing projects track, if it's
+  // there and doesn't already have it. This updates an existing row rather
+  // than inserting a new track.
+  const projectsTrack = (existingTracks || []).find(t => t.label === PROJECTS_TRACK_LABEL);
+  if (projectsTrack) {
+    const goals = projectsTrack.data?.goals || [];
+    const alreadyThere = goals.some(g => g.text === TRACKER_GOAL_TEXT);
+    if (!alreadyThere) {
+      const nextData = { ...projectsTrack.data, goals: [...goals, { id: 'g_' + Date.now(), text: TRACKER_GOAL_TEXT, target: '', done: false }] };
+      const { error: updateError } = await supabase
+        .from('tracks')
+        .update({ data: nextData, updated_at: new Date().toISOString() })
+        .eq('id', projectsTrack.id);
+      if (updateError) return res.status(500).json({ error: updateError.message });
+      updated = 1;
+    }
+  }
+
+  if (rows.length === 0 && updated === 0) {
     return res.status(200).json({ ok: true, skipped: true, reason: 'Nothing new to seed', userId: authUser.id });
   }
 
-  const { data: inserted, error: insertError } = await supabase.from('tracks').insert(rows).select();
-  if (insertError) return res.status(500).json({ error: insertError.message });
-
-  return res.status(200).json({ ok: true, userId: authUser.id, tracksCreated: inserted.length });
+  return res.status(200).json({ ok: true, userId: authUser.id, tracksCreated: rows.length, tracksUpdated: updated });
 }
