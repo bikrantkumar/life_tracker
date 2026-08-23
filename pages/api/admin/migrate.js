@@ -13,6 +13,30 @@ const LEGACY_TRACKS = [
   { id: 'business', label: 'Business', emoji: '📈', color: '#D65F5F' }
 ];
 
+// Extra tracks seeded independently of the one-time legacy migration above --
+// each is added if missing (matched by label), regardless of whether the
+// legacy migration has already run. Keeps this endpoint reusable as a
+// general "make sure my seed tracks exist" call, not just a one-shot.
+const LLM_TRACK_LABEL = 'LLM / GenAI';
+const LLM_TRACK_SEED = {
+  label: LLM_TRACK_LABEL,
+  emoji: '🤖',
+  color: '#2A9D8F',
+  entry_type: 'checklist',
+  data: {
+    items: [
+      { id: 'llm_1', label: 'Pick one real use case on the tracker (not a chatbot)' },
+      { id: 'llm_2', label: 'Ship v1 against the Anthropic API with structured JSON output' },
+      { id: 'llm_3', label: 'Build a 20-case test set and measure output quality' },
+      { id: 'llm_4', label: 'Add one guardrail — failure fallback, cost cap, or refusal handling' },
+      { id: 'llm_5', label: 'Instrument it: latency, cost per call, failure rate' },
+      { id: 'llm_6', label: 'Write the 200-word PM story — user problem, tradeoffs, metric moved' },
+      { id: 'llm_7', label: 'Add one bullet to both CV variants' }
+    ],
+    log: {}
+  }
+};
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
@@ -44,40 +68,57 @@ export default async function handler(req, res) {
     authUser = data.user;
   }
 
-  const { data: existingTracks } = await supabase.from('tracks').select('id').eq('user_id', authUser.id).limit(1);
-  if (existingTracks && existingTracks.length > 0) {
-    return res.status(200).json({ ok: true, skipped: true, reason: 'Tracks already exist for this user', userId: authUser.id });
-  }
-
-  const { data: old, error: oldError } = await supabase
-    .from('tracker_data')
-    .select('jobs, tracks')
-    .eq('id', 1)
-    .single();
-  if (oldError) return res.status(500).json({ error: oldError.message });
-
+  const { data: existingTracks } = await supabase.from('tracks').select('id, label').eq('user_id', authUser.id);
+  const existingLabels = new Set((existingTracks || []).map(t => t.label));
   const rows = [];
-  rows.push({
-    user_id: authUser.id,
-    label: 'Job Search',
-    emoji: '🧭',
-    color: '#3B5BA9',
-    entry_type: 'jobs',
-    data: old.jobs || {},
-    sort_order: 0
-  });
 
-  LEGACY_TRACKS.forEach((t, i) => {
+  // One-time legacy migration: only for a user with zero tracks (moves the
+  // old single-row tracker_data blob across). Never re-runs once any track
+  // exists, so it can't clobber real edits made since.
+  if (!existingTracks || existingTracks.length === 0) {
+    const { data: old, error: oldError } = await supabase
+      .from('tracker_data')
+      .select('jobs, tracks')
+      .eq('id', 1)
+      .single();
+    if (oldError) return res.status(500).json({ error: oldError.message });
+
     rows.push({
       user_id: authUser.id,
-      label: t.label,
-      emoji: t.emoji,
-      color: t.color,
-      entry_type: 'checkins',
-      data: (old.tracks && old.tracks[t.id]) || { goals: [], checkins: [] },
-      sort_order: i + 1
+      label: 'Job Search',
+      emoji: '🧭',
+      color: '#3B5BA9',
+      entry_type: 'jobs',
+      data: old.jobs || {},
+      sort_order: 0
     });
-  });
+
+    LEGACY_TRACKS.forEach((t, i) => {
+      rows.push({
+        user_id: authUser.id,
+        label: t.label,
+        emoji: t.emoji,
+        color: t.color,
+        entry_type: 'checkins',
+        data: (old.tracks && old.tracks[t.id]) || { goals: [], checkins: [] },
+        sort_order: i + 1
+      });
+    });
+  }
+
+  // Extra seed tracks: added independently, by label, whether or not the
+  // legacy migration above ran this time.
+  if (!existingLabels.has(LLM_TRACK_LABEL)) {
+    rows.push({
+      user_id: authUser.id,
+      ...LLM_TRACK_SEED,
+      sort_order: existingTracks.length + rows.length
+    });
+  }
+
+  if (rows.length === 0) {
+    return res.status(200).json({ ok: true, skipped: true, reason: 'Nothing new to seed', userId: authUser.id });
+  }
 
   const { data: inserted, error: insertError } = await supabase.from('tracks').insert(rows).select();
   if (insertError) return res.status(500).json({ error: insertError.message });
