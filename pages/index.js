@@ -7,6 +7,7 @@ import TrackForm from '../components/TrackForm';
 import Heatmap from '../components/Heatmap';
 import { summarizeTrack, activityCounts } from '../lib/stats';
 import { getFollowups } from '../lib/followups';
+import { groupTracks } from '../lib/trackGroups';
 import { theme } from '../lib/theme';
 
 function todayIso() { return new Date().toISOString().slice(0, 10); }
@@ -54,12 +55,18 @@ export default function Dashboard() {
 
   const jobsTrack = tracks.find(t => t.entry_type === 'jobs');
   const jobFollowups = jobsTrack ? getFollowups(jobsTrack.data) : [];
+  const { jobs, fitness, selfImprovement } = groupTracks(tracks);
+  const selfSummaries = selfImprovement.map(t => summarizeTrack(t));
+  const selfActiveStreaks = selfSummaries.filter(s => s.streak > 0).length;
 
   return (
     <Layout user={user} tracks={tracks}>
       <div style={s.topRow}>
-        <h1 style={s.h1}>Dashboard</h1>
-        <button style={s.addBtn} onClick={() => setShowForm(v => !v)}>{showForm ? 'Cancel' : '+ Add track'}</button>
+        <div>
+          <div style={s.eyebrow}>Overview</div>
+          <h1 style={s.h1}>Dashboard</h1>
+        </div>
+        <button className="btn-hover" style={s.addBtn} onClick={() => setShowForm(v => !v)}>{showForm ? 'Cancel' : '+ Add track'}</button>
       </div>
 
       {showForm && <TrackForm onSubmit={createTrack} onCancel={() => setShowForm(false)} />}
@@ -100,29 +107,52 @@ export default function Dashboard() {
       )}
 
       <div style={s.grid}>
-        {tracks.map(track => {
-          const summary = summarizeTrack(track);
+        {jobs && (() => {
+          const summary = summarizeTrack(jobs);
           return (
-            <Link key={track.id} href={`/track/${track.id}`} style={s.card}>
-              <div style={{ ...s.cardTop, background: track.color }}>
-                <span>{track.emoji} {track.label}</span>
+            <Link href={`/track/${jobs.id}`} className="card-hover" style={s.card}>
+              <div style={{ ...s.cardTop, background: jobs.color }}>
+                <span>{jobs.emoji} Job Search</span>
                 {summary.streak > 0 && <span style={s.streakBadge}>🔥 {summary.streak}</span>}
               </div>
               <div style={s.cardBody}>{summary.subline}</div>
             </Link>
           );
-        })}
+        })()}
+
+        {fitness && (() => {
+          const summary = summarizeTrack(fitness);
+          return (
+            <Link href={`/track/${fitness.id}`} className="card-hover" style={s.card}>
+              <div style={{ ...s.cardTop, background: fitness.color }}>
+                <span>{fitness.emoji} Fitness</span>
+                {summary.streak > 0 && <span style={s.streakBadge}>🔥 {summary.streak}</span>}
+              </div>
+              <div style={s.cardBody}>{summary.subline}</div>
+            </Link>
+          );
+        })()}
+
+        {selfImprovement.length > 0 && (
+          <Link href="/self-improvement" className="card-hover" style={s.card}>
+            <div style={{ ...s.cardTop, background: '#5B8F6B' }}>
+              <span>🌱 Self Improvement</span>
+              {selfActiveStreaks > 0 && <span style={s.streakBadge}>🔥 {selfActiveStreaks}</span>}
+            </div>
+            <div style={s.cardBody}>{selfImprovement.length} track{selfImprovement.length !== 1 ? 's' : ''} · {selfActiveStreaks} with an active streak</div>
+          </Link>
+        )}
       </div>
     </Layout>
   );
 }
 
 const s = {
-  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  h1: { fontFamily: theme.font.heading, fontSize: 24, margin: 0 },
-  addBtn: { background: theme.color.dark, color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '9px 16px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
-  section: { background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, padding: '20px 22px', marginBottom: 18 },
+  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
   eyebrow: { fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: theme.color.textMuted, marginBottom: 4, fontFamily: theme.font.mono },
+  h1: { fontFamily: theme.font.heading, fontSize: 26, margin: 0 },
+  addBtn: { background: theme.color.dark, color: '#fff', border: 'none', borderRadius: theme.radius.sm, padding: '10px 18px', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+  section: { background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, padding: '22px 24px', marginBottom: 18 },
   h2: { fontFamily: theme.font.heading, fontSize: 18, margin: '0 0 14px', fontWeight: 600 },
   todoRow: { display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${theme.color.border}` },
   todoLabel: { flex: 1, fontSize: 13.5 },
@@ -130,9 +160,9 @@ const s = {
   followupLink: { display: 'block', textDecoration: 'none', color: theme.color.text },
   followupDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
   empty: { textAlign: 'center', padding: 40, color: theme.color.textMuted, fontFamily: theme.font.mono },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 },
   card: { display: 'block', textDecoration: 'none', color: theme.color.text, background: theme.color.surface, border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.lg, boxShadow: theme.shadow.card, overflow: 'hidden' },
-  cardTop: { padding: '14px 16px', color: '#fff', fontWeight: 700, fontSize: 14.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  cardTop: { padding: '18px 20px', color: '#fff', fontWeight: 700, fontSize: 15.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   streakBadge: { fontSize: 12, fontWeight: 600 },
-  cardBody: { padding: '12px 16px', fontSize: 12.5, color: theme.color.textMuted }
+  cardBody: { padding: '14px 20px', fontSize: 13, color: theme.color.textMuted }
 };
